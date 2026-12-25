@@ -13,7 +13,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,11 +31,10 @@ fun SuggestScreen(botUsername: String, onBack: () -> Unit) {
     var message by rememberSaveable { mutableStateOf("") }
 
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+        modifier = Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        TextButton(onClick = onBack) { Text("Back") }
-        Text("Suggestion box", style = MaterialTheme.typography.headlineSmall)
+        Text("Suggestion box", style = MaterialTheme.typography.headlineLarge)
         OutlinedTextField(
             value = message,
             onValueChange = { message = it.take(1000) },

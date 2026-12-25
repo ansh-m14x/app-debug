@@ -16,4 +16,4 @@ including any download links found in each post.
 
 1. Add repository secrets `KEYSTORE_BASE64` and `KEYSTORE_PASSWORD`.
 2. Raise `APP_VERSION` in `gradle.properties` (for example `2.1`).
-3. Push to the `release` branch. CI publishes `app_<version>.apk`.
+3. Push to `tapas`. CI publishes `app_<version>.apk`.

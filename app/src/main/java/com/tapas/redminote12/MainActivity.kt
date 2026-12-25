@@ -7,7 +7,20 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Surface
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,22 +45,37 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         setContent {
             RedmiNote12Theme {
-                Surface(modifier = Modifier.fillMaxSize()) {
-                    CompositionLocalProvider(LocalLinkOpener provides ::openLink) {
-                        var showSettings by rememberSaveable { mutableStateOf(false) }
-                        var showSuggest by rememberSaveable { mutableStateOf(false) }
-                        if (showSuggest) {
-                            SuggestScreen(viewModel.botUsername, onBack = { showSuggest = false })
-                        } else if (showSettings) {
-                            SettingsScreen(onBack = { showSettings = false })
-                        } else {
-                            FeedScreen(
-                                viewModel,
-                                onSettings = { showSettings = true },
-                                onSuggest = { showSuggest = true }
-                            )
+                CompositionLocalProvider(LocalLinkOpener provides ::openLink) {
+                    var tab by rememberSaveable { mutableStateOf(0) }
+                    val tabs = listOf(
+                        "Updates" to Icons.Filled.Home,
+                        "Suggest" to Icons.Filled.Email,
+                        "Settings" to Icons.Filled.Settings
+                    )
+                    Scaffold(
+                        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                        bottomBar = {
+                            NavigationBar {
+                                tabs.forEachIndexed { index, (label, icon) ->
+                                    NavigationBarItem(
+                                        selected = tab == index,
+                                        onClick = { tab = index },
+                                        icon = { Icon(icon, contentDescription = null) },
+                                        label = { Text(label) }
+                                    )
+                                }
+                            }
+                        }
+                    ) { padding ->
+                        Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
+                            when (tab) {
+                                0 -> FeedScreen(viewModel)
+                                1 -> SuggestScreen(viewModel.botUsername, onBack = { tab = 0 })
+                                else -> SettingsScreen(onBack = { tab = 0 })
+                            }
                         }
                     }
                 }

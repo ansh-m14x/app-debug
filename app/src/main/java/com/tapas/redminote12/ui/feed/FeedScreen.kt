@@ -4,34 +4,45 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.Inbox
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.layout.ContentScale
-import coil.compose.AsyncImage
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import com.tapas.redminote12.LocalLinkOpener
 import com.tapas.redminote12.R
 import com.tapas.redminote12.model.Post
@@ -40,24 +51,21 @@ import java.util.Date
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FeedScreen(viewModel: FeedViewModel, onSettings: () -> Unit, onSuggest: () -> Unit) {
+fun FeedScreen(viewModel: FeedViewModel) {
     val state by viewModel.uiState.collectAsState()
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     Scaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            TopAppBar(
-                title = { Text(stringResourceCompat(R.string.feed_title)) },
+            LargeTopAppBar(
+                title = { Text(stringResource(R.string.feed_title), fontWeight = FontWeight.Bold) },
                 actions = {
-                    IconButton(onClick = onSuggest) {
-                        Icon(Icons.Filled.Email, contentDescription = "Suggestion box")
-                    }
-                    IconButton(onClick = onSettings) {
-                        Icon(Icons.Filled.Settings, contentDescription = "Settings")
-                    }
-                    IconButton(onClick = { viewModel.refresh() }) {
+                    FilledTonalIconButton(onClick = { viewModel.refresh() }) {
                         Icon(Icons.Filled.Refresh, contentDescription = "Refresh")
                     }
-                }
+                },
+                scrollBehavior = scrollBehavior
             )
         }
     ) { padding ->
@@ -67,23 +75,36 @@ fun FeedScreen(viewModel: FeedViewModel, onSettings: () -> Unit, onSuggest: () -
                     modifier = Modifier.align(Alignment.Center)
                 )
 
-                is FeedUiState.Error -> Text(
-                    text = stringResourceCompat(R.string.error_generic),
-                    modifier = Modifier.align(Alignment.Center).padding(24.dp)
-                )
+                is FeedUiState.Error ->
+                    Message(Icons.Filled.CloudOff, stringResource(R.string.error_generic))
 
-                is FeedUiState.Loaded -> {
+                is FeedUiState.Loaded ->
                     if (s.posts.isEmpty()) {
-                        Text(
-                            text = stringResourceCompat(R.string.empty_feed),
-                            modifier = Modifier.align(Alignment.Center).padding(24.dp)
-                        )
+                        Message(Icons.Filled.Inbox, stringResource(R.string.empty_feed))
                     } else {
-                        PostList(posts = s.posts)
+                        PostList(s.posts)
                     }
-                }
             }
         }
+    }
+}
+
+@Composable
+private fun Message(icon: ImageVector, text: String) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(32.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.secondaryContainer) {
+            Icon(icon, contentDescription = null, modifier = Modifier.padding(24.dp).size(48.dp))
+        }
+        Text(
+            text,
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 16.dp)
+        )
     }
 }
 
@@ -91,61 +112,53 @@ fun FeedScreen(viewModel: FeedViewModel, onSettings: () -> Unit, onSuggest: () -
 private fun PostList(posts: List<Post>) {
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        items(posts, key = { it.id }) { post ->
-            PostCard(post)
+        itemsIndexed(posts, key = { _, post -> post.id }) { index, post ->
+            PostCard(post, latest = index == 0)
         }
     }
 }
 
 @Composable
-private fun PostCard(post: Post) {
+private fun PostCard(post: Post, latest: Boolean) {
     val openLink = LocalLinkOpener.current
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = formatTimestamp(post.timestampEpochSeconds),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary
-            )
+    ElevatedCard(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Surface(
+                shape = MaterialTheme.shapes.small,
+                color = if (latest) MaterialTheme.colorScheme.primaryContainer
+                else MaterialTheme.colorScheme.secondaryContainer
+            ) {
+                val date = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
+                    .format(Date(post.timestampEpochSeconds * 1000))
+                Text(
+                    text = if (latest) "Latest · $date" else date,
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                )
+            }
             post.photos.forEach { photo ->
                 AsyncImage(
                     model = photo,
                     contentDescription = "Post photo",
                     contentScale = ContentScale.FillWidth,
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                    modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
                 )
             }
             if (post.text.isNotBlank()) {
-                Text(
-                    text = post.text,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(top = 8.dp)
-                )
+                Text(post.text, style = MaterialTheme.typography.bodyLarge)
             }
-            if (post.links.isNotEmpty()) {
-                Column(modifier = Modifier.padding(top = 12.dp)) {
-                    post.links.forEachIndexed { index, link ->
-                        Button(
-                            onClick = { openLink(link.url) },
-                            modifier = Modifier.padding(top = if (index == 0) 0.dp else 8.dp)
-                        ) {
-                            Text(link.label, fontWeight = FontWeight.Medium)
-                        }
-                    }
+            post.links.forEach { link ->
+                FilledTonalButton(onClick = { openLink(link.url) }, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Filled.CloudDownload, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(link.label)
                 }
             }
         }
     }
 }
-
-private fun formatTimestamp(epochSeconds: Long): String =
-    DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
-        .format(Date(epochSeconds * 1000))
-
-// Small helper so this file doesn't need a @Composable context import juggle
-// in every call site; kept local to this screen.
-@Composable
-private fun stringResourceCompat(id: Int): String =
-    androidx.compose.ui.res.stringResource(id)

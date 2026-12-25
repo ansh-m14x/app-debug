@@ -2,7 +2,7 @@ name: Release
 
 on:
   push:
-    branches: [ release ]
+    branches: [ tapas ]
 
 permissions:
   contents: write
@@ -42,4 +42,8 @@ jobs:
         run: |
           VERSION=$(grep '^APP_VERSION=' gradle.properties | cut -d= -f2)
           cp app/build/outputs/apk/release/app-release.apk "app_$VERSION.apk"
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "v$VERSION is already released. Raise APP_VERSION to publish a new one."
+            exit 0
+          fi
           gh release create "v$VERSION" "app_$VERSION.apk" --target "$GITHUB_SHA" --title "app $VERSION" --notes "Version $VERSION"
