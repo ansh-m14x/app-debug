@@ -5,27 +5,25 @@ import com.tapas.redminote12.model.DownloadLink
 import com.tapas.redminote12.model.Post
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Talks to the app's server (server/worker.js), which holds the bot token. */
+data class Feed(val botUsername: String, val posts: List<Post>)
+
+/** Reads the posts that server/bot.py publishes to the repo's data branch. */
 class TelegramRepository {
 
     private val client = OkHttpClient()
 
-    private fun endpoint(path: String): String {
-        check(BuildConfig.API_URL.isNotBlank()) { "Server address not set" }
-        return BuildConfig.API_URL.trimEnd('/') + path
-    }
-
-    suspend fun fetchPosts(): List<Post> = withContext(Dispatchers.IO) {
-        client.newCall(Request.Builder().url(endpoint("/posts")).build()).execute().use { response ->
+    suspend fun fetchFeed(): Feed = withContext(Dispatchers.IO) {
+        val url = "https://raw.githubusercontent.com/${BuildConfig.GITHUB_REPO}/data/posts.json"
+        client.newCall(Request.Builder().url(url).build()).execute().use { response ->
+            if (response.code == 404) return@withContext Feed("", emptyList()) // nothing posted yet
             check(response.isSuccessful) { "HTTP ${response.code}" }
-            JSONArray(response.body!!.string()).objects().map { post ->
+            val root = JSONObject(response.body!!.string())
+            Feed(root.getString("bot"), root.getJSONArray("posts").objects().map { post ->
                 val photos = post.getJSONArray("photos")
                 Post(
                     id = post.getLong("id"),
@@ -35,16 +33,8 @@ class TelegramRepository {
                         .map { DownloadLink(it.getString("label"), it.getString("url")) },
                     photos = (0 until photos.length()).map { photos.getString(it) }
                 )
-            }
+            })
         }
-    }
-
-    /** Returns the HTTP status of the request. */
-    suspend fun sendSuggestion(username: String, message: String): Int = withContext(Dispatchers.IO) {
-        val body = JSONObject().put("username", username).put("message", message).toString()
-            .toRequestBody("application/json".toMediaType())
-        client.newCall(Request.Builder().url(endpoint("/suggest")).post(body).build())
-            .execute().use { it.code }
     }
 
     private fun JSONArray.objects() = (0 until length()).map { getJSONObject(it) }

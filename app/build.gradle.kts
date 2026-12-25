@@ -20,7 +20,6 @@ android {
         versionCode = major * 1000 + minor
         versionName = appVersion
 
-        buildConfigField("String", "API_URL", "\"${providers.gradleProperty("API_URL").getOrElse("")}\"")
         buildConfigField("String", "GITHUB_REPO", "\"ansh-m14x/app-debug\"")
     }
 

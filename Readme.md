@@ -7,16 +7,10 @@ including any download links found in each post.
 
 ## How it works
 
-- The owner sends `/send ...` to the bot; `server/worker.js` stores the post.
-- The app loads posts from that server and sends suggestions through it.
-
-## Server setup (Cloudflare Worker)
-
-1. Create a Worker and paste in `server/worker.js`.
-2. Create a KV namespace and bind it as `DB`.
-3. Add secrets `BOT_TOKEN`, `OWNER_ID`, `WEBHOOK_SECRET` (letters and digits).
-4. Open `https://<worker>/setup?key=<WEBHOOK_SECRET>` once.
-5. Put the Worker address in `API_URL` in `gradle.properties`.
+- `.github/workflows/bot.yml` runs `server/bot.py` about every 5 minutes.
+- The owner sends `/send ...` to the bot; posts are saved on the `data` branch.
+- Suggestions sent to the bot are forwarded to the owner.
+- Secrets: `TELEGRAM_BOT_TOKEN`, `OWNER_ID` (send `/id` to the bot).
 
 ## Releasing
 

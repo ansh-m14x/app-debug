@@ -23,6 +23,8 @@ class FeedViewModel(
     val uiState: StateFlow<FeedUiState> = _uiState
 
     private var posts = emptyList<Post>()
+    var botUsername = ""
+        private set
     private var job: Job? = null
 
     init {
@@ -33,10 +35,11 @@ class FeedViewModel(
         if (job?.isActive == true) return
         job = viewModelScope.launch {
             if (posts.isEmpty()) _uiState.value = FeedUiState.Loading
-            runCatching { repository.fetchPosts() }
+            runCatching { repository.fetchFeed() }
                 .onSuccess {
-                    posts = it
-                    _uiState.value = FeedUiState.Loaded(it)
+                    botUsername = it.botUsername
+                    posts = it.posts
+                    _uiState.value = FeedUiState.Loaded(posts)
                 }
                 .onFailure {
                     if (posts.isEmpty()) {

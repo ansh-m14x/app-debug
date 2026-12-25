@@ -39,7 +39,7 @@ class MainActivity : ComponentActivity() {
                         var showSettings by rememberSaveable { mutableStateOf(false) }
                         var showSuggest by rememberSaveable { mutableStateOf(false) }
                         if (showSuggest) {
-                            SuggestScreen(onBack = { showSuggest = false })
+                            SuggestScreen(viewModel.botUsername, onBack = { showSuggest = false })
                         } else if (showSettings) {
                             SettingsScreen(onBack = { showSettings = false })
                         } else {
