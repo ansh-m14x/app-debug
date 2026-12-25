@@ -20,7 +20,7 @@ android {
         versionCode = major * 1000 + minor
         versionName = appVersion
 
-        buildConfigField("String", "TELEGRAM_CHANNEL", "\"RedmiNote12Updates\"")
+        buildConfigField("String", "API_URL", "\"${providers.gradleProperty("API_URL").getOrElse("")}\"")
         buildConfigField("String", "GITHUB_REPO", "\"ansh-m14x/app-debug\"")
     }
 
@@ -78,7 +78,6 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.4")
 
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
-    implementation("org.jsoup:jsoup:1.18.1")
     implementation("io.coil-kt:coil-compose:2.7.0")
 
     testImplementation("junit:junit:4.13.2")

@@ -21,9 +21,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
 import androidx.compose.runtime.collectAsState
@@ -40,7 +40,7 @@ import java.util.Date
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FeedScreen(viewModel: FeedViewModel, onSettings: () -> Unit) {
+fun FeedScreen(viewModel: FeedViewModel, onSettings: () -> Unit, onSuggest: () -> Unit) {
     val state by viewModel.uiState.collectAsState()
 
     Scaffold(
@@ -48,6 +48,9 @@ fun FeedScreen(viewModel: FeedViewModel, onSettings: () -> Unit) {
             TopAppBar(
                 title = { Text(stringResourceCompat(R.string.feed_title)) },
                 actions = {
+                    IconButton(onClick = onSuggest) {
+                        Icon(Icons.Filled.Email, contentDescription = "Suggestion box")
+                    }
                     IconButton(onClick = onSettings) {
                         Icon(Icons.Filled.Settings, contentDescription = "Settings")
                     }
@@ -76,7 +79,7 @@ fun FeedScreen(viewModel: FeedViewModel, onSettings: () -> Unit) {
                             modifier = Modifier.align(Alignment.Center).padding(24.dp)
                         )
                     } else {
-                        PostList(posts = s.posts, onEndReached = viewModel::loadOlder)
+                        PostList(posts = s.posts)
                     }
                 }
             }
@@ -85,17 +88,13 @@ fun FeedScreen(viewModel: FeedViewModel, onSettings: () -> Unit) {
 }
 
 @Composable
-private fun PostList(posts: List<Post>, onEndReached: () -> Unit) {
+private fun PostList(posts: List<Post>) {
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         items(posts, key = { it.id }) { post ->
             PostCard(post)
-        }
-        // Composed only when scrolled into view; keyed so it fires again after each page.
-        item(key = "older-${posts.size}") {
-            LaunchedEffect(Unit) { onEndReached() }
         }
     }
 }

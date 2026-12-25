@@ -29,21 +29,14 @@ class FeedViewModel(
         refresh()
     }
 
-    fun refresh() = load(before = null)
-
-    fun loadOlder() {
-        val oldest = posts.lastOrNull()?.id ?: return
-        if (oldest > 1) load(before = oldest)
-    }
-
-    private fun load(before: Long?) {
+    fun refresh() {
         if (job?.isActive == true) return
         job = viewModelScope.launch {
             if (posts.isEmpty()) _uiState.value = FeedUiState.Loading
-            runCatching { repository.fetchPosts(before) }
-                .onSuccess { page ->
-                    posts = (page + posts).distinctBy { it.id }.sortedByDescending { it.id }
-                    _uiState.value = FeedUiState.Loaded(posts)
+            runCatching { repository.fetchPosts() }
+                .onSuccess {
+                    posts = it
+                    _uiState.value = FeedUiState.Loaded(it)
                 }
                 .onFailure {
                     if (posts.isEmpty()) {

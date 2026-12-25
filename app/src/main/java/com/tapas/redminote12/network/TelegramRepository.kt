@@ -3,53 +3,49 @@ package com.tapas.redminote12.network
 import com.tapas.redminote12.BuildConfig
 import com.tapas.redminote12.model.DownloadLink
 import com.tapas.redminote12.model.Post
-import java.time.OffsetDateTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import org.jsoup.Jsoup
-import org.jsoup.nodes.Element
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
+import org.json.JSONObject
 
-/** Reads the channel's public web preview (t.me/s/...). No bot or token needed. */
+/** Talks to the app's server (server/worker.js), which holds the bot token. */
 class TelegramRepository {
 
     private val client = OkHttpClient()
-    private val photoUrl = Regex("background-image:url\\('([^']+)'\\)")
 
-    /** One page of posts, newest first. Pass the oldest loaded id to go further back. */
-    suspend fun fetchPosts(before: Long? = null): List<Post> = withContext(Dispatchers.IO) {
-        val query = if (before == null) "" else "?before=$before"
-        val url = "https://t.me/s/${BuildConfig.TELEGRAM_CHANNEL}$query"
-        client.newCall(Request.Builder().url(url).build()).execute().use { response ->
+    private fun endpoint(path: String): String {
+        check(BuildConfig.API_URL.isNotBlank()) { "Server address not set" }
+        return BuildConfig.API_URL.trimEnd('/') + path
+    }
+
+    suspend fun fetchPosts(): List<Post> = withContext(Dispatchers.IO) {
+        client.newCall(Request.Builder().url(endpoint("/posts")).build()).execute().use { response ->
             check(response.isSuccessful) { "HTTP ${response.code}" }
-            val page = Jsoup.parse(response.body!!.string())
-            // A channel without a public preview redirects to a page with no history.
-            check(page.selectFirst(".tgme_channel_history") != null) { "No public preview" }
-            page.select(".tgme_widget_message[data-post]")
-                .mapNotNull(::toPost)
-                .sortedByDescending { it.id }
+            JSONArray(response.body!!.string()).objects().map { post ->
+                val photos = post.getJSONArray("photos")
+                Post(
+                    id = post.getLong("id"),
+                    text = post.getString("text"),
+                    timestampEpochSeconds = post.getLong("time"),
+                    links = post.getJSONArray("links").objects()
+                        .map { DownloadLink(it.getString("label"), it.getString("url")) },
+                    photos = (0 until photos.length()).map { photos.getString(it) }
+                )
+            }
         }
     }
 
-    private fun toPost(message: Element): Post? {
-        val id = message.attr("data-post").substringAfterLast('/').toLongOrNull() ?: return null
-        val body = message.select(".tgme_widget_message_text").lastOrNull()
-        body?.select("br")?.append("\\n")
-        val text = body?.wholeText()?.replace("\\n", "\n")?.trim().orEmpty()
-
-        val links = body?.select("a[href^=http]").orEmpty()
-            .map { DownloadLink(label = it.text().take(40), url = it.attr("href")) }
-            .distinctBy { it.url }
-
-        val photos = message.select(".tgme_widget_message_photo_wrap, .tgme_widget_message_video_thumb")
-            .mapNotNull { photoUrl.find(it.attr("style"))?.groupValues?.get(1) }
-
-        val time = message.selectFirst("time[datetime]")?.attr("datetime")
-            ?.let { runCatching { OffsetDateTime.parse(it).toEpochSecond() }.getOrNull() } ?: 0L
-
-        // Skip service messages such as "channel created".
-        if (text.isEmpty() && photos.isEmpty()) return null
-        return Post(id, text, time, links, photos)
+    /** Returns the HTTP status of the request. */
+    suspend fun sendSuggestion(username: String, message: String): Int = withContext(Dispatchers.IO) {
+        val body = JSONObject().put("username", username).put("message", message).toString()
+            .toRequestBody("application/json".toMediaType())
+        client.newCall(Request.Builder().url(endpoint("/suggest")).post(body).build())
+            .execute().use { it.code }
     }
+
+    private fun JSONArray.objects() = (0 until length()).map { getJSONObject(it) }
 }

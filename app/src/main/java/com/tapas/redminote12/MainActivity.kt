@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.tapas.redminote12.ui.settings.SettingsScreen
+import com.tapas.redminote12.ui.suggest.SuggestScreen
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import com.tapas.redminote12.ui.feed.FeedScreen
@@ -36,10 +37,17 @@ class MainActivity : ComponentActivity() {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     CompositionLocalProvider(LocalLinkOpener provides ::openLink) {
                         var showSettings by rememberSaveable { mutableStateOf(false) }
-                        if (showSettings) {
+                        var showSuggest by rememberSaveable { mutableStateOf(false) }
+                        if (showSuggest) {
+                            SuggestScreen(onBack = { showSuggest = false })
+                        } else if (showSettings) {
                             SettingsScreen(onBack = { showSettings = false })
                         } else {
-                            FeedScreen(viewModel, onSettings = { showSettings = true })
+                            FeedScreen(
+                                viewModel,
+                                onSettings = { showSettings = true },
+                                onSuggest = { showSuggest = true }
+                            )
                         }
                     }
                 }

@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">Redmi Note 12</string>
     <string name="feed_title">ROM Updates</string>
-    <string name="empty_feed">No posts yet. Pull down to refresh.</string>
+    <string name="empty_feed">No posts yet. Tap refresh to check again.</string>
     <string name="loading">Loading latest posts…</string>
     <string name="error_generic">Couldn\'t load posts. Check your connection and try again.</string>
     <string name="download_link">Download</string>
