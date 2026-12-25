@@ -3,12 +3,6 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-val localProperties = Properties().apply {
-    val localFile = rootProject.file("local.properties")
-    if (localFile.exists()) {
-        load(FileInputStream(localFile))
-    }
-}
 
 val appVersion = providers.gradleProperty("APP_VERSION").get()
 val keystorePath: String? = System.getenv("KEYSTORE_PATH")
