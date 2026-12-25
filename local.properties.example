@@ -1,8 +1,0 @@
-# Copy this file to "local.properties" (same folder) and fill in real values.
-# "local.properties" is gitignored, so your token is never committed.
-
-sdk.dir=/path/to/your/Android/sdk
-
-# Telegram bot token from @BotFather, after adding the bot as an admin
-# of https://t.me/RedmiNote12Updates
-TELEGRAM_BOT_TOKEN=paste_your_bot_token_here

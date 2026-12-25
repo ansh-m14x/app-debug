@@ -31,13 +31,6 @@ jobs:
         with:
           gradle-version: 8.9
 
-      - name: Write local.properties
-        # The bot token never touches a file in the repo or a log line;
-        # it's injected at build time only, straight from the encrypted
-        # repository secret.
-        run: |
-          echo "TELEGRAM_BOT_TOKEN=${{ secrets.TELEGRAM_BOT_TOKEN }}" >> local.properties
-
       - name: Build debug APK
         # Uses the Gradle installed above (not ./gradlew) since the
         # wrapper jar binary isn't checked into the repo; this still

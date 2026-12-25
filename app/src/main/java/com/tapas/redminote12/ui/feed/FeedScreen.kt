@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -20,7 +21,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -35,7 +40,7 @@ import java.util.Date
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FeedScreen(viewModel: FeedViewModel) {
+fun FeedScreen(viewModel: FeedViewModel, onSettings: () -> Unit) {
     val state by viewModel.uiState.collectAsState()
 
     Scaffold(
@@ -43,6 +48,9 @@ fun FeedScreen(viewModel: FeedViewModel) {
             TopAppBar(
                 title = { Text(stringResourceCompat(R.string.feed_title)) },
                 actions = {
+                    IconButton(onClick = onSettings) {
+                        Icon(Icons.Filled.Settings, contentDescription = "Settings")
+                    }
                     IconButton(onClick = { viewModel.refresh() }) {
                         Icon(Icons.Filled.Refresh, contentDescription = "Refresh")
                     }
@@ -68,7 +76,7 @@ fun FeedScreen(viewModel: FeedViewModel) {
                             modifier = Modifier.align(Alignment.Center).padding(24.dp)
                         )
                     } else {
-                        PostList(posts = s.posts)
+                        PostList(posts = s.posts, onEndReached = viewModel::loadOlder)
                     }
                 }
             }
@@ -77,7 +85,7 @@ fun FeedScreen(viewModel: FeedViewModel) {
 }
 
 @Composable
-private fun PostList(posts: List<Post>) {
+private fun PostList(posts: List<Post>, onEndReached: () -> Unit) {
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -85,19 +93,31 @@ private fun PostList(posts: List<Post>) {
         items(posts, key = { it.id }) { post ->
             PostCard(post)
         }
+        // Composed only when scrolled into view; keyed so it fires again after each page.
+        item(key = "older-${posts.size}") {
+            LaunchedEffect(Unit) { onEndReached() }
+        }
     }
 }
 
 @Composable
 private fun PostCard(post: Post) {
     val openLink = LocalLinkOpener.current
-    Card(modifier = Modifier.fillMaxSize()) {
+    Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 text = formatTimestamp(post.timestampEpochSeconds),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary
             )
+            post.photos.forEach { photo ->
+                AsyncImage(
+                    model = photo,
+                    contentDescription = "Post photo",
+                    contentScale = ContentScale.FillWidth,
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                )
+            }
             if (post.text.isNotBlank()) {
                 Text(
                     text = post.text,

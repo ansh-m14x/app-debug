@@ -3,85 +3,53 @@ package com.tapas.redminote12.network
 import com.tapas.redminote12.BuildConfig
 import com.tapas.redminote12.model.DownloadLink
 import com.tapas.redminote12.model.Post
+import java.time.OffsetDateTime
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
-import okhttp3.logging.HttpLoggingInterceptor
-import retrofit2.Retrofit
-import retrofit2.converter.gson.GsonConverterFactory
-import java.util.regex.Pattern
+import okhttp3.Request
+import org.jsoup.Jsoup
+import org.jsoup.nodes.Element
 
-/**
- * Pulls channel_post updates for the configured bot and turns them into
- * UI-ready [Post]s, newest first. A long-poll offset is kept so repeated
- * calls only return new posts.
- */
+/** Reads the channel's public web preview (t.me/s/...). No bot or token needed. */
 class TelegramRepository {
 
-    private var lastOffset: Long? = null
+    private val client = OkHttpClient()
+    private val photoUrl = Regex("background-image:url\\('([^']+)'\\)")
 
-    private val api: TelegramApi by lazy {
-        val logging = HttpLoggingInterceptor().apply {
-            level = if (BuildConfig.DEBUG) {
-                HttpLoggingInterceptor.Level.BASIC
-            } else {
-                HttpLoggingInterceptor.Level.NONE
-            }
+    /** One page of posts, newest first. Pass the oldest loaded id to go further back. */
+    suspend fun fetchPosts(before: Long? = null): List<Post> = withContext(Dispatchers.IO) {
+        val query = if (before == null) "" else "?before=$before"
+        val url = "https://t.me/s/${BuildConfig.TELEGRAM_CHANNEL}$query"
+        client.newCall(Request.Builder().url(url).build()).execute().use { response ->
+            check(response.isSuccessful) { "HTTP ${response.code}" }
+            val page = Jsoup.parse(response.body!!.string())
+            // A channel without a public preview redirects to a page with no history.
+            check(page.selectFirst(".tgme_channel_history") != null) { "No public preview" }
+            page.select(".tgme_widget_message[data-post]")
+                .mapNotNull(::toPost)
+                .sortedByDescending { it.id }
         }
-        val client = OkHttpClient.Builder()
-            .addInterceptor(logging)
-            .build()
-
-        Retrofit.Builder()
-            .baseUrl("https://api.telegram.org/bot${BuildConfig.TELEGRAM_BOT_TOKEN}/")
-            .client(client)
-            .addConverterFactory(GsonConverterFactory.create())
-            .build()
-            .create(TelegramApi::class.java)
     }
 
-    /**
-     * Fetches whatever new channel posts are available. Safe to call
-     * repeatedly (e.g. pull-to-refresh); only returns posts not already
-     * seen in a previous call within this process lifetime.
-     */
-    suspend fun fetchLatestPosts(): List<Post> {
-        val response = api.getUpdates(offset = lastOffset, timeoutSeconds = 0)
-        if (!response.ok || response.result.isEmpty()) return emptyList()
+    private fun toPost(message: Element): Post? {
+        val id = message.attr("data-post").substringAfterLast('/').toLongOrNull() ?: return null
+        val body = message.select(".tgme_widget_message_text").lastOrNull()
+        body?.select("br")?.append("\\n")
+        val text = body?.wholeText()?.replace("\\n", "\n")?.trim().orEmpty()
 
-        lastOffset = response.result.maxOf { it.update_id } + 1
+        val links = body?.select("a[href^=http]").orEmpty()
+            .map { DownloadLink(label = it.text().take(40), url = it.attr("href")) }
+            .distinctBy { it.url }
 
-        return response.result
-            .mapNotNull { it.channel_post }
-            .map { toPost(it) }
-            .sortedByDescending { it.timestampEpochSeconds }
-    }
+        val photos = message.select(".tgme_widget_message_photo_wrap, .tgme_widget_message_video_thumb")
+            .mapNotNull { photoUrl.find(it.attr("style"))?.groupValues?.get(1) }
 
-    private fun toPost(raw: ChannelPost): Post {
-        val body = raw.text ?: raw.caption ?: ""
-        val entityLinks = (raw.entities ?: raw.caption_entities ?: emptyList())
-            .mapNotNull { entity -> entity.url?.let { DownloadLink(label = "Link", url = it) } }
+        val time = message.selectFirst("time[datetime]")?.attr("datetime")
+            ?.let { runCatching { OffsetDateTime.parse(it).toEpochSecond() }.getOrNull() } ?: 0L
 
-        val plainLinks = extractPlainUrls(body)
-            .filter { url -> entityLinks.none { it.url == url } }
-            .map { DownloadLink(label = "Download", url = it) }
-
-        return Post(
-            id = raw.message_id,
-            text = body,
-            timestampEpochSeconds = raw.date,
-            links = entityLinks + plainLinks
-        )
-    }
-
-    private val urlPattern: Pattern = Pattern.compile(
-        "(https?://[\\w\\-._~:/?#\\[\\]@!$&'()*+,;=%]+)"
-    )
-
-    private fun extractPlainUrls(text: String): List<String> {
-        val matcher = urlPattern.matcher(text)
-        val urls = mutableListOf<String>()
-        while (matcher.find()) {
-            urls.add(matcher.group())
-        }
-        return urls
+        // Skip service messages such as "channel created".
+        if (text.isEmpty() && photos.isEmpty()) return null
+        return Post(id, text, time, links, photos)
     }
 }

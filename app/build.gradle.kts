@@ -1,6 +1,3 @@
-import java.util.Properties
-import java.io.FileInputStream
-
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -13,6 +10,9 @@ val localProperties = Properties().apply {
     }
 }
 
+val appVersion = providers.gradleProperty("APP_VERSION").get()
+val keystorePath: String? = System.getenv("KEYSTORE_PATH")
+
 android {
     namespace = "com.tapas.redminote12"
     compileSdk = 34
@@ -21,26 +21,30 @@ android {
         applicationId = "com.tapas.redminote12"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        // "2.1" -> 2001, so a higher version name always installs as an update.
+        val (major, minor) = appVersion.split(".").map { it.toInt() }
+        versionCode = major * 1000 + minor
+        versionName = appVersion
 
-        // Token is read from local.properties (gitignored) at build time,
-        // never hardcoded or committed.
-        buildConfigField(
-            "String",
-            "TELEGRAM_BOT_TOKEN",
-            "\"${localProperties.getProperty("TELEGRAM_BOT_TOKEN", "")}\""
-        )
-        buildConfigField(
-            "String",
-            "TELEGRAM_CHANNEL",
-            "\"RedmiNote12Updates\""
-        )
+        buildConfigField("String", "TELEGRAM_CHANNEL", "\"RedmiNote12Updates\"")
+        buildConfigField("String", "GITHUB_REPO", "\"ansh-m14x/app-debug\"")
+    }
+
+    signingConfigs {
+        if (keystorePath != null) {
+            create("release") {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = "app"
+                keyPassword = System.getenv("KEYSTORE_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -79,10 +83,9 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.4")
 
-    // Networking for Telegram Bot API
-    implementation("com.squareup.retrofit2:retrofit:2.11.0")
-    implementation("com.squareup.retrofit2:converter-gson:2.11.0")
-    implementation("com.squareup.okhttp3:logging-interceptor:4.12.0")
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("org.jsoup:jsoup:1.18.1")
+    implementation("io.coil-kt:coil-compose:2.7.0")
 
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
