@@ -153,7 +153,7 @@ def handle(msg, posts, replies):
         else:
             say(HELP)
     elif command == "start":
-        say("Send your bug report or ROM suggestion here.")
+        say("Send your feedback here (bug or ROM suggestion). I will tell the owner.")
     elif text and OWNER not in ("", "0"):
         name = "@" + sender["username"] if "username" in sender else sender.get("first_name", "Someone")
         say(f"New suggestion from {name} (ID {sender.get('id')}):\n\n{text[:3500]}", OWNER)
