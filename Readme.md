@@ -1,4 +1,4 @@
-# Tapas Dev
+# T2pas Updates
 
 Android app (package `com.ansh_m14x.tapasaosp`, branch `tapas`) with a clean,
 single-screen Material 3 feed showing ROM update posts pulled live from the

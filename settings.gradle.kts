@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Tapas Dev"
+rootProject.name = "T2pas Updates"
 include(":app")

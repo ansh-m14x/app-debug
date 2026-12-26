@@ -167,7 +167,7 @@ def to_post(msg):
 
 CATEGORIES = {"rom": "1) ROM post", "building": "2) Currently building", "upcoming": "3) Upcoming builds"}
 ROM_TYPES = {"rom_aosp": "AOSP ROM", "rom_port": "Port ROM"}
-WELCOME = """👋 <b>Welcome to Tapas AOSP!</b>
+WELCOME = """👋 <b>Welcome to T2pas Updates!</b>
 
 💬 To send a bug report or ROM idea, type /feedback and your message.
 
