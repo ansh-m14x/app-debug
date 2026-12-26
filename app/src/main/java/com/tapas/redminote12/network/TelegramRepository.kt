@@ -36,7 +36,8 @@ class TelegramRepository {
                         .map { DownloadLink(it.getString("label"), it.getString("url")) },
                     photos = (0 until photos.length()).map { photos.getString(it) },
                     category = post.optString("category", "rom"),
-                    author = post.optString("author")
+                    author = post.optString("author"),
+                    type = post.optString("type", "aosp")
                 )
             })
         }

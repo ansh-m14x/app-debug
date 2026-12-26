@@ -11,7 +11,8 @@ data class Post(
     val links: List<DownloadLink>,
     val photos: List<String>,
     val category: String,
-    val author: String
+    val author: String,
+    val type: String
 )
 
 data class DownloadLink(

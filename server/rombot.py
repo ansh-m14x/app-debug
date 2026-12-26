@@ -20,7 +20,7 @@ HELP = """📖 <b>How to use</b>
 
 🔒 <b>Owner and access users only</b>
 1. Forward a post here, or send /send with your text.
-2. Pick a category.
+2. Pick a category (for ROM posts, AOSP or port).
 3. Tap Refresh in the app.
 
 /send: new post
@@ -166,6 +166,7 @@ def to_post(msg):
 
 
 CATEGORIES = {"rom": "1) ROM post", "building": "2) Currently building", "upcoming": "3) Upcoming builds"}
+ROM_TYPES = {"rom_aosp": "AOSP ROM", "rom_port": "Port ROM"}
 WELCOME = """👋 <b>Welcome to Tapas AOSP!</b>
 
 💬 To send a bug report or ROM idea, type /feedback and your message.
@@ -188,6 +189,18 @@ def save_requests(requests):
 
 def approvers():
     return [i for i in (OWNER, FRIEND, FRIEND2) if i not in ("", "0")]
+
+
+def rom_type_buttons(data="{}", cancel="no"):
+    row = [{"text": label, "callback_data": data.format(key)} for key, label in ROM_TYPES.items()]
+    return {"inline_keyboard": [row, [{"text": "✖️ Cancel", "callback_data": cancel}]]}
+
+
+def category_fields(choice):
+    """Turns a button choice into the fields saved on a post."""
+    if choice in ROM_TYPES:
+        return {"category": "rom", "type": choice.removeprefix("rom_")}
+    return {"category": choice}
 
 
 def review(query, posts, replies):
@@ -220,10 +233,13 @@ def review(query, posts, replies):
     elif action == "yes":
         done(f"Request from {request['name']}. Which category?",
              reply_markup=category_buttons(f"req:{{}}:{key}", f"req:no:{key}"))
-    elif action in CATEGORIES:
+    elif action == "rom":
+        done(f"Request from {request['name']}. AOSP or port ROM?",
+             reply_markup=rom_type_buttons(f"req:{{}}:{key}", f"req:no:{key}"))
+    elif action in CATEGORIES or action in ROM_TYPES:
         post = to_post(source)
-        post.update(id=max((p["id"] for p in posts), default=0) + 1, category=action,
-                    author=author, request=key)
+        post.update(id=max((p["id"] for p in posts), default=0) + 1, author=author, request=key,
+                    **category_fields(action))
         done(f"✅ Posted as number {post['id']} (request from {request['name']}).")
         tell("✅ Yes! Your ROM post was approved and posted in the app.")
         replies.append(("request_done", {"key": key}))
@@ -243,7 +259,7 @@ def choose(query, posts, replies):
     menu = query.get("message", {})
     source, category = menu.get("reply_to_message"), query.get("data")
     author = poster_name(query["from"]["id"])
-    if not author or category not in (*CATEGORIES, "yes", "no"):
+    if not author or category not in (*CATEGORIES, *ROM_TYPES, "yes", "no"):
         return posts
 
     def done(words, **extra):
@@ -264,11 +280,14 @@ def choose(query, posts, replies):
            and p.get("source_chat", menu["chat"]["id"]) == menu["chat"]["id"] for p in posts):
         done("Already posted.")
         return posts
+    if category == "rom":
+        done("📱 AOSP or port ROM?", reply_markup=rom_type_buttons())
+        return posts
     post = to_post(source)
     post.update(id=max((p["id"] for p in posts), default=0) + 1,
-                source=source["message_id"], category=category, author=author)
+                source=source["message_id"], author=author, **category_fields(category))
     post["source_chat"] = menu["chat"]["id"]
-    done(f"✅ Posted as number {post['id']} in {CATEGORIES[category][3:]}.")
+    done(f"✅ Posted as number {post['id']} in {ROM_TYPES.get(category) or CATEGORIES[category][3:]}.")
     return [post] + posts
 
 
@@ -327,7 +346,7 @@ def handle(msg, posts, replies):
                 reply_markup=category_buttons())
             return posts
         if command == "list":
-            lines = [f"{p['id']} [{p.get('category', 'rom')}]: {p['text'][:50] or '(photo)'}"
+            lines = [f"{p['id']} [{p.get('type', 'aosp') if p.get('category', 'rom') == 'rom' else p['category']}]: {p['text'][:50] or '(photo)'}"
                      for p in posts[:30]]
             say("\n".join(lines) or "No posts yet.")
         elif command in ("edit", "delete") and not found:

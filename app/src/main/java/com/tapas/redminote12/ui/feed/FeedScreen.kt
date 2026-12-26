@@ -78,6 +78,7 @@ fun FeedScreen(viewModel: FeedViewModel, onSettings: () -> Unit) {
     }
     var category by rememberSaveable { mutableStateOf("rom") }
     var query by rememberSaveable { mutableStateOf("") }
+    var romType by rememberSaveable { mutableStateOf("aosp") }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     Scaffold(
@@ -108,6 +109,14 @@ fun FeedScreen(viewModel: FeedViewModel, onSettings: () -> Unit) {
                 }
         }
         if (category == "rom") {
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf("aosp" to "AOSP ROMs", "port" to "Port ROMs").forEach { (key, label) ->
+                    FilterChip(selected = romType == key, onClick = { romType = key }, label = { Text(label) })
+                }
+            }
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
@@ -137,7 +146,8 @@ fun FeedScreen(viewModel: FeedViewModel, onSettings: () -> Unit) {
                 is FeedUiState.Loaded -> {
                     val words = if (category == "rom") query.trim() else ""
                     val shown = s.posts.filter {
-                        it.category == category && it.text.contains(words, ignoreCase = true)
+                        it.category == category && (category != "rom" || it.type == romType) &&
+                            it.text.contains(words, ignoreCase = true)
                     }
                     if (shown.isEmpty()) {
                         Message(
