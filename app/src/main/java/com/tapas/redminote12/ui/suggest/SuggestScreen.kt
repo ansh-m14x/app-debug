@@ -31,8 +31,8 @@ fun SuggestScreen(botUsername: String, onBack: () -> Unit) {
         Text(
             "1. Tap the button below to open our Telegram bot.\n" +
                 "2. Press Start.\n" +
-                "3. Type /feedback, then your message, and send it.\n\n" +
-                "Example: /feedback Camera crashes while recording"
+                "3. Send /feedback and choose your ROM.\n" +
+                "4. Write your feedback. It goes to the person who posted that ROM."
         )
         Button(
             enabled = botUsername.isNotBlank(),

@@ -14,7 +14,7 @@ REPO, BRANCH = "ansh-m14x/app-debug", "data"
 HELP = """📖 <b>How to use</b>
 
 👥 <b>Everyone</b>
-/feedback message: send a bug report or ROM idea
+/feedback: pick a ROM and send feedback to its poster
 /help: show this guide
 /request your ROM post: ask for it to be added (text or photo)
 
@@ -169,10 +169,7 @@ CATEGORIES = {"rom": "1) ROM post", "building": "2) Currently building", "upcomi
 ROM_TYPES = {"rom_aosp": "AOSP ROM", "rom_port": "Port ROM"}
 WELCOME = """👋 <b>Welcome to T2pas Updates!</b>
 
-💬 To send a bug report or ROM idea, type /feedback and your message.
-
-Example:
-<code>/feedback Camera crashes while recording</code>
+💬 To report a bug or share an idea, send /feedback and choose the ROM.
 
 📮 To ask for your ROM post to be added, type /request.
 
@@ -268,6 +265,78 @@ def delete_menu(query, posts, replies):
     return posts
 
 
+FEEDBACK_PROMPT = "✍️ Write your feedback"
+
+
+def post_title(post):
+    lines = [line.strip() for line in post.get("text", "").splitlines() if line.strip()]
+    title = next((line for line in lines if not line.startswith("#")), lines[0] if lines else "")
+    return title[:40] or f"Post {post['id']}"
+
+
+def poster_id(post):
+    """Who to send feedback about this post to; the owner if that person is unknown."""
+    by_id = load_requests().get(post.get("request"), {}).get("by_id")
+    for user in ([str(by_id)] if by_id else []) + approvers():
+        if poster_name(user) and (user == str(by_id) or poster_name(user) == post.get("author")):
+            return user
+    return OWNER
+
+
+def feedback_buttons(posts):
+    roms = [p for p in posts if p.get("category", "rom") == "rom"][:30]
+    rows = [[{"text": post_title(p), "callback_data": f"fb:{p['id']}:{p['time']}"}] for p in roms]
+    rows.append([{"text": "📱 App or something else", "callback_data": "fb:0"}])
+    return {"inline_keyboard": rows + [[{"text": "✖️ Cancel", "callback_data": "fb:no"}]]}
+
+
+def send_feedback(sender, words, post, say):
+    target = poster_id(post) if post else OWNER
+    if target in ("", "0"):
+        say("Feedback isn't ready yet. Please try later.")
+        return
+    name = "@" + sender["username"] if "username" in sender else sender.get("first_name", "Someone")
+    about = f" about {post_title(post)} (post {post['id']})" if post else ""
+    say(f"💬 New feedback from {name} (ID {sender.get('id')}){about}:\n\n{words[:3500]}", target)
+    say("✅ Thank you! Your feedback was sent.")
+
+
+def find_post(posts, number, time_):
+    return next((p for p in posts if str(p["id"]) == number and str(p["time"]) == time_), None)
+
+
+def pick_feedback(query, posts, replies):
+    """A user tapped the ROM their feedback is about."""
+    menu, sender = query.get("message", {}), query["from"]
+    chat = menu["chat"]["id"]
+    parts = query["data"].split(":")
+
+    def show(words):
+        replies.append(("answerCallbackQuery", {"callback_query_id": query["id"]}))
+        replies.append(("editMessageText", {
+            "chat_id": chat, "message_id": menu["message_id"], "text": words}))
+
+    def say(words, to=chat, **extra):
+        replies.append(("sendMessage", {"chat_id": to, "text": words, **extra}))
+
+    if parts[1] == "no":
+        show("Cancelled. Nothing was sent.")
+        return
+    post = find_post(posts, parts[1], parts[2]) if len(parts) == 3 else None
+    if parts[1] != "0" and not post:
+        show("That post is no longer available. Send /feedback again.")
+        return
+    original = menu.get("reply_to_message", {}).get("text", "")
+    words = re.sub(r"^/feedback(@\w+)?\s*", "", original)
+    show(f"Selected: {post_title(post) if post else 'App or something else'}")
+    if words:
+        send_feedback(sender, words, post, say)
+    else:
+        ref = f"{post['id']}:{post['time']}" if post else "0:0"
+        say(f"{FEEDBACK_PROMPT} as a reply to this message.\nref {ref}",
+            reply_markup={"force_reply": True})
+
+
 def review(query, posts, replies):
     """A poster answered Yes/No, or picked a category, for someone's request."""
     menu = query.get("message", {})
@@ -327,6 +396,9 @@ def category_buttons(data="{}", cancel="no"):
 
 def choose(query, posts, replies):
     """A poster tapped a button under one of the bot's questions."""
+    if query.get("data", "").startswith("fb:"):
+        pick_feedback(query, posts, replies)
+        return posts
     if query.get("data", "").startswith("del:"):
         return delete_menu(query, posts, replies)
     if query.get("data", "").startswith("req:"):
@@ -397,6 +469,11 @@ def handle(msg, posts, replies):
                       and asked.get("text", "").startswith(PROMPT))
     if answers_prompt and poster_name(sender.get("id")):
         command = "send"
+    ref = None
+    if (not command and asked.get("from", {}).get("is_bot")
+            and asked.get("text", "").startswith(FEEDBACK_PROMPT)):
+        ref = re.search(r"ref (\d+):(\d+)", asked["text"])
+        command = "feedback"
     if not command and not answers_prompt and poster_name(sender.get("id")):
         # An album arrives as several messages; ask only about the captioned one.
         if not (text or "photo" in msg) or ("media_group_id" in msg and not text):
@@ -468,15 +545,16 @@ def handle(msg, posts, replies):
                     "text": f"📮 Post request from {name} (ID {sender.get('id')}).\nPost this?"}))
             say("⏳ Request sent. Please wait for approval; I will tell you the result.")
     elif command == "feedback":
-        words = re.sub(r"^/feedback(@\w+)?\s*", "", text)
-        if not words:
-            say("Type your message after the command, like:\n/feedback Camera crashes")
-        elif OWNER not in ("", "0"):
-            name = "@" + sender["username"] if "username" in sender else sender.get("first_name", "Someone")
-            say(f"💬 New feedback from {name} (ID {sender.get('id')}):\n\n{words[:3500]}", OWNER)
-            say("✅ Thank you! I will tell the owner.")
+        if ref:
+            post = find_post(posts, *ref.groups())
+            if not text:
+                say("Please send your feedback as text. Send /feedback to try again.")
+            elif ref.group(1) != "0" and not post:
+                say("That post is no longer available. Send /feedback again.")
+            else:
+                send_feedback(sender, text, post, say)
         else:
-            say("Feedback isn't ready yet. Please try later.")
+            say("💬 Which ROM is your feedback about?", reply_markup=feedback_buttons(posts))
     elif command == "start":
         replies.append(("sendPhoto", {"chat_id": chat, "photo": BANNER,
                                       "caption": WELCOME, "parse_mode": "HTML"}))
