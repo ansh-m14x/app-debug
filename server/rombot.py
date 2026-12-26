@@ -17,7 +17,7 @@ HELP = """📖 <b>How to use</b>
 /help: show this guide
 
 🔒 <b>Owner and access users only</b>
-1. Send /send with your text, or a photo captioned /send.
+1. Forward a post here, or send /send with your text.
 2. Pick a category.
 3. Refresh the app after about 5 minutes.
 
@@ -133,7 +133,7 @@ def to_post(msg):
     src = msg if own or "photo" in msg else msg.get("reply_to_message", msg)
     full = src.get("text") or src.get("caption") or ""
     utf16 = full.encode("utf-16-le")  # Telegram offsets count UTF-16 units
-    links = {}
+    links, above = {}, {}
     for e in src.get("entities") or src.get("caption_entities") or []:
         if e["type"] not in ("url", "text_link"):
             continue
@@ -142,6 +142,12 @@ def to_post(msg):
         if not re.match(r"https?://", url, re.I):
             url = "https://" + url
         links.setdefault(url, shown[:40] if "url" in e else "Download")
+        lines = utf16[:e["offset"] * 2].decode("utf-16-le").split("\n")
+        above.setdefault(url, lines[-2].strip(" ▪️•:-") if len(lines) > 1 else "")
+    names = list(links.values())
+    for url, label in links.items():
+        if names.count(label) > 1 and 0 < len(above[url]) <= 20:
+            links[url] = f"{above[url]} · {label}"
     return {
         "id": msg["message_id"],
         "text": (own if src is msg else full).strip(),
@@ -162,19 +168,30 @@ Example:
 📖 /help shows all commands."""
 
 
+def category_buttons():
+    rows = [[{"text": label, "callback_data": key}] for key, label in CATEGORIES.items()]
+    return {"inline_keyboard": rows + [[{"text": "✖️ Cancel", "callback_data": "no"}]]}
+
+
 def choose(query, posts, replies):
-    """The owner tapped a category button under a /send."""
+    """A poster tapped a button under one of the bot's questions."""
     menu = query.get("message", {})
     source, category = menu.get("reply_to_message"), query.get("data")
     author = poster_name(query["from"]["id"])
-    if not author or category not in CATEGORIES:
+    if not author or category not in (*CATEGORIES, "yes", "no"):
         return posts
 
-    def done(words):
+    def done(words, **extra):
         replies.append(("answerCallbackQuery", {"callback_query_id": query["id"]}))
         replies.append(("editMessageText", {
-            "chat_id": menu["chat"]["id"], "message_id": menu["message_id"], "text": words}))
+            "chat_id": menu["chat"]["id"], "message_id": menu["message_id"], "text": words, **extra}))
 
+    if category == "no":
+        done("Cancelled. Nothing was posted.")
+        return posts
+    if category == "yes":
+        done("📂 Which category?", reply_markup=category_buttons())
+        return posts
     if not source:
         done("That message is gone. Send it again.")
         return posts
@@ -208,6 +225,15 @@ def handle(msg, posts, replies):
                       and asked.get("text", "").startswith(PROMPT))
     if answers_prompt and poster_name(sender.get("id")):
         command = "send"
+    if not command and not answers_prompt and poster_name(sender.get("id")):
+        # An album arrives as several messages; ask only about the captioned one.
+        if not (text or "photo" in msg) or ("media_group_id" in msg and not text):
+            return posts
+        entities = msg.get("entities") or msg.get("caption_entities") or []
+        links = sum(e["type"] in ("url", "text_link") for e in entities)
+        say(f"Do you want to post this?\n🔗 Links found: {links}", reply_markup={"inline_keyboard": [[
+            {"text": "✅ Yes", "callback_data": "yes"}, {"text": "✖️ No", "callback_data": "no"}]]})
+        return posts
     if command == "help":
         say(HELP, parse_mode="HTML")
     elif command == "id":
@@ -223,9 +249,8 @@ def handle(msg, posts, replies):
                 say(PROMPT + " as a reply to this message. Text or photo.",
                     reply_markup={"force_reply": True})
                 return posts
-            buttons = [[{"text": label, "callback_data": key}] for key, label in CATEGORIES.items()]
             say("📂 Which category?", reply_to_message_id=source["message_id"],
-                reply_markup={"inline_keyboard": buttons})
+                reply_markup=category_buttons())
             return posts
         if command == "list":
             lines = [f"{p['id']} [{p.get('category', 'rom')}]: {p['text'][:50] or '(photo)'}"
