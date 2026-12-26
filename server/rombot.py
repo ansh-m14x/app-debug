@@ -4,6 +4,7 @@
 Put a .env file next to this script:
     BOT_TOKEN=token from @BotFather
     OWNER_ID=your Telegram ID (send /id to the bot to see it)
+    FRIEND_ID=optional; a second person who can post
     GITHUB_TOKEN=optional; if missing, the `gh auth login` token is used
 """
 import base64, json, os, pathlib, re, subprocess, sys, time, urllib.error, urllib.request
@@ -29,6 +30,18 @@ def load_env():
 ENV = load_env()
 TOKEN = ENV.get("BOT_TOKEN", "")
 OWNER = ENV.get("OWNER_ID", "")
+FRIEND = ENV.get("FRIEND_ID", "")
+
+
+def poster_name(user_id):
+    """The name shown on posts, or None if this person may not post."""
+    if OWNER not in ("", "0") and str(user_id) == OWNER:
+        return ENV.get("OWNER_NAME", "ansh-m14x")
+    if FRIEND not in ("", "0") and str(user_id) == FRIEND:
+        return ENV.get("FRIEND_NAME", "JackeOWie")
+    return None
+
+
 
 
 def github_token():
@@ -124,7 +137,8 @@ def choose(query, posts, replies):
     """The owner tapped a category button under a /send."""
     menu = query.get("message", {})
     source, category = menu.get("reply_to_message"), query.get("data")
-    if str(query["from"]["id"]) != OWNER or category not in CATEGORIES:
+    author = poster_name(query["from"]["id"])
+    if not author or category not in CATEGORIES:
         return posts
 
     def done(words):
@@ -135,12 +149,14 @@ def choose(query, posts, replies):
     if not source:
         done("That message is gone. Send it again.")
         return posts
-    if any(p.get("source") == source["message_id"] for p in posts):
+    if any(p.get("source") == source["message_id"]
+           and p.get("source_chat", menu["chat"]["id"]) == menu["chat"]["id"] for p in posts):
         done("Already posted.")
         return posts
     post = to_post(source)
     post.update(id=max((p["id"] for p in posts), default=0) + 1,
-                source=source["message_id"], category=category)
+                source=source["message_id"], category=category, author=author)
+    post["source_chat"] = menu["chat"]["id"]
     done(f"Posted as number {post['id']} in {CATEGORIES[category][3:]}.")
     return [post] + posts
 
@@ -157,7 +173,7 @@ def handle(msg, posts, replies):
         return posts
     if command == "id":
         say(f"Your ID is {sender.get('id')}")
-    elif str(sender.get("id")) == OWNER:
+    elif poster_name(sender.get("id")) and command not in ("feedback", "start"):
         parts = text.split(maxsplit=2)
         number = parts[1] if len(parts) > 1 else ""
         found = next((p for p in posts if str(p["id"]) == number), None)
@@ -177,6 +193,9 @@ def handle(msg, posts, replies):
             say("\n".join(lines) or "No posts yet.")
         elif command in ("edit", "delete") and not found:
             say("No post with that number. See /list.")
+        elif (command in ("edit", "delete") and str(sender.get("id")) != OWNER
+              and found.get("author") != poster_name(sender.get("id"))):
+            say("You can only change your own posts.")
         elif command == "delete":
             say("Deleted.")
             return [p for p in posts if p is not found]
@@ -207,7 +226,9 @@ def process(updates, bot_name):
     """Saves any changes first, then replies, so a failed save is retried."""
     file = read_file("posts.json")
     old = json.loads(base64.b64decode(file["content"])) if file else {"bot": "", "posts": []}
-    posts, replies = old["posts"], []
+    posts, replies = [dict(p) for p in old["posts"]], []
+    for p in posts:  # posts from before names were shown are the owner's
+        p.setdefault("author", ENV.get("OWNER_NAME", "ansh-m14x"))
     if not old.get("serial"):  # one time: renumber older posts 1, 2, 3...
         posts = [{**p, "id": len(posts) - i} for i, p in enumerate(posts)]
     for update in updates:

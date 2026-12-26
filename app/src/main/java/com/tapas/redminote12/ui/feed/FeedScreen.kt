@@ -166,6 +166,13 @@ private fun PostCard(post: Post, latest: Boolean) {
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                 )
             }
+            if (post.author.isNotBlank()) {
+                Text(
+                    "Posted by ${post.author}",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
             post.photos.forEach { photo ->
                 AsyncImage(
                     model = photo,
