@@ -10,10 +10,35 @@ Put a .env file next to this script:
 import base64, json, os, pathlib, re, subprocess, sys, time, urllib.error, urllib.request
 
 REPO, BRANCH = "ansh-m14x/app-debug", "data"
-HELP = """/send text - new post, then pick a category (also photo captioned /send, or reply /send)
-/list - show posts with their numbers
-/edit number new text - change a post
-/delete number - remove a post"""
+HELP = """📖 <b>How to use</b>
+
+👥 <b>Everyone</b>
+/feedback message: send a bug report or ROM idea
+/help: show this guide
+
+🔒 <b>Owner and access users only</b>
+1. Send /send with your text, or a photo captioned /send.
+2. Pick a category.
+3. Refresh the app after about 5 minutes.
+
+/send: new post
+/list: posts and their numbers
+/edit number text: change a post
+/delete number: remove a post
+
+Access users can edit and delete only their own posts."""
+
+COMMANDS = [
+    ("start", "👋 Welcome"),
+    ("help", "📖 How to use"),
+    ("feedback", "💬 Send feedback"),
+    ("send", "🔒 New post (owner/access only)"),
+    ("list", "🔒 Show posts (owner/access only)"),
+    ("edit", "🔒 Change a post (owner/access only)"),
+    ("delete", "🔒 Remove a post (owner/access only)"),
+]
+PROMPT = "📝 Send your post now"
+BANNER = f"https://raw.githubusercontent.com/{REPO}/tapas/server/banner.png"
 
 
 def load_env():
@@ -127,10 +152,14 @@ def to_post(msg):
 
 
 CATEGORIES = {"rom": "1) ROM post", "building": "2) Currently building", "upcoming": "3) Upcoming builds"}
-WELCOME = """Welcome to Tapas AOSP!
+WELCOME = """👋 <b>Welcome to Tapas AOSP!</b>
 
-To send a bug report or ROM suggestion, type /feedback followed by your message. Example:
-/feedback Camera crashes while recording"""
+💬 To send a bug report or ROM idea, type /feedback and your message.
+
+Example:
+<code>/feedback Camera crashes while recording</code>
+
+📖 /help shows all commands."""
 
 
 def choose(query, posts, replies):
@@ -157,7 +186,7 @@ def choose(query, posts, replies):
     post.update(id=max((p["id"] for p in posts), default=0) + 1,
                 source=source["message_id"], category=category, author=author)
     post["source_chat"] = menu["chat"]["id"]
-    done(f"Posted as number {post['id']} in {CATEGORIES[category][3:]}.")
+    done(f"✅ Posted as number {post['id']} in {CATEGORIES[category][3:]}.")
     return [post] + posts
 
 
@@ -167,11 +196,21 @@ def handle(msg, posts, replies):
     text = msg.get("text") or msg.get("caption") or ""
     match = re.match(r"/(\w+)", text)
     command = match.group(1) if match else None
-    say = lambda words, to=chat, **extra: replies.append(
-        ("sendMessage", {"chat_id": to, "text": words, **extra}))
+    def say(words, to=chat, **extra):
+        if to == chat:
+            extra = {"reply_to_message_id": msg["message_id"],
+                     "allow_sending_without_reply": True, **extra}
+        replies.append(("sendMessage", {"chat_id": to, "text": words, **extra}))
     if msg["chat"]["type"] != "private":
         return posts
-    if command == "id":
+    asked = msg.get("reply_to_message", {})
+    answers_prompt = (not command and asked.get("from", {}).get("is_bot")
+                      and asked.get("text", "").startswith(PROMPT))
+    if answers_prompt and poster_name(sender.get("id")):
+        command = "send"
+    if command == "help":
+        say(HELP, parse_mode="HTML")
+    elif command == "id":
         say(f"Your ID is {sender.get('id')}")
     elif poster_name(sender.get("id")) and command not in ("feedback", "start"):
         parts = text.split(maxsplit=2)
@@ -181,10 +220,11 @@ def handle(msg, posts, replies):
             own = re.sub(r"^/send(@\w+)?\s*", "", text)
             source = msg if own or "photo" in msg else msg.get("reply_to_message")
             if not source:
-                say("Use: /send your text, or reply /send to a message.")
+                say(PROMPT + " as a reply to this message. Text or photo.",
+                    reply_markup={"force_reply": True})
                 return posts
             buttons = [[{"text": label, "callback_data": key}] for key, label in CATEGORIES.items()]
-            say("Which category?", reply_to_message_id=source["message_id"],
+            say("📂 Which category?", reply_to_message_id=source["message_id"],
                 reply_markup={"inline_keyboard": buttons})
             return posts
         if command == "list":
@@ -197,28 +237,31 @@ def handle(msg, posts, replies):
               and found.get("author") != poster_name(sender.get("id"))):
             say("You can only change your own posts.")
         elif command == "delete":
-            say("Deleted.")
+            say("🗑 Deleted.")
             return [p for p in posts if p is not found]
         elif command == "edit" and len(parts) == 3:
             urls = re.findall(r"https?://\S+", parts[2])
             changed = {**found, "text": parts[2],
                        "links": [{"label": "Download", "url": u} for u in dict.fromkeys(urls)]}
-            say("Updated.")
+            say("✏️ Updated.")
             return [changed if p is found else p for p in posts]
         else:
-            say(HELP)
+            say(HELP, parse_mode="HTML")
     elif command == "feedback":
         words = re.sub(r"^/feedback(@\w+)?\s*", "", text)
         if not words:
             say("Type your message after the command, like:\n/feedback Camera crashes")
         elif OWNER not in ("", "0"):
             name = "@" + sender["username"] if "username" in sender else sender.get("first_name", "Someone")
-            say(f"New feedback from {name} (ID {sender.get('id')}):\n\n{words[:3500]}", OWNER)
-            say("Thank you! I will tell the owner.")
+            say(f"💬 New feedback from {name} (ID {sender.get('id')}):\n\n{words[:3500]}", OWNER)
+            say("✅ Thank you! I will tell the owner.")
         else:
             say("Feedback isn't ready yet. Please try later.")
+    elif command == "start":
+        replies.append(("sendPhoto", {"chat_id": chat, "photo": BANNER,
+                                      "caption": WELCOME, "parse_mode": "HTML"}))
     else:
-        say(WELCOME)
+        say(WELCOME, parse_mode="HTML")
     return posts
 
 
@@ -258,6 +301,8 @@ def main():
         try:
             if bot_name is None:
                 api("deleteWebhook")
+                api("setMyCommands", commands=[
+                    {"command": c, "description": d} for c, d in COMMANDS])
                 bot_name = api("getMe")["username"]
                 process([], bot_name)
             updates = api("getUpdates", offset=offset, timeout=50, allowed_updates=["message", "callback_query"])
