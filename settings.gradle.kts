@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Tapas AOSP"
+rootProject.name = "Tapas Dev"
 include(":app")

@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Tapas AOSP</string>
+    <string name="app_name">Tapas Dev</string>
     <string name="feed_title">ROM Updates</string>
     <string name="empty_feed">No posts yet. Tap refresh to check again.</string>
     <string name="loading">Loading latest posts…</string>
