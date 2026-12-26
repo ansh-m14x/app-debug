@@ -2,6 +2,13 @@
  "bot": "Post6225_bot",
  "posts": [
   {
+   "id": 21,
+   "text": "hello guys",
+   "time": 1798256144,
+   "links": [],
+   "photos": []
+  },
+  {
    "id": 15,
    "text": "building Lightning os 😀",
    "time": 1798255833,
