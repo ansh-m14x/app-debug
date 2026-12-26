@@ -3,6 +3,16 @@
  "serial": true,
  "posts": [
   {
+   "id": 9,
+   "text": "hi",
+   "time": 1798265180,
+   "links": [],
+   "photos": [],
+   "category": "rom",
+   "author": "JackeOWie",
+   "request": "51007791"
+  },
+  {
    "id": 8,
    "text": "hello guys",
    "time": 1798264903,
