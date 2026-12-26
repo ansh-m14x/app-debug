@@ -9,21 +9,24 @@
    "links": [],
    "photos": [
     "https://raw.githubusercontent.com/ansh-m14x/app-debug/data/photos/AQADNhVrGyyygVV-.jpg"
-   ]
+   ],
+   "author": "ansh-m14x"
   },
   {
    "id": 2,
    "text": "hello guys",
    "time": 1798256144,
    "links": [],
-   "photos": []
+   "photos": [],
+   "author": "ansh-m14x"
   },
   {
    "id": 1,
    "text": "building Lightning os 😀",
    "time": 1798255833,
    "links": [],
-   "photos": []
+   "photos": [],
+   "author": "ansh-m14x"
   }
  ]
 }
