@@ -363,6 +363,10 @@ def choose(query, posts, replies):
                 source=source["message_id"], author=author, **category_fields(category))
     post["source_chat"] = menu["chat"]["id"]
     done(f"✅ Posted as number {post['id']} in {ROM_TYPES.get(category) or CATEGORIES[category][3:]}.")
+    if str(query["from"]["id"]) != OWNER and OWNER not in ("", "0"):
+        replies.append(("sendMessage", {"chat_id": OWNER, "text":
+            f"🔔 {author} posted number {post['id']} in {SECTIONS[section_of(post)]}:\n\n"
+            f"{post['text'][:300] or '(photo)'}"}))
     return [post] + posts
 
 
