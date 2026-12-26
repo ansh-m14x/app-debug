@@ -5,6 +5,7 @@ Put a .env file next to this script:
     BOT_TOKEN=token from @BotFather
     OWNER_ID=your Telegram ID (send /id to the bot to see it)
     FRIEND_ID=optional; a second person who can post
+    FRIEND2_ID=optional; a third person who can post
     GITHUB_TOKEN=optional; if missing, the `gh auth login` token is used
 """
 import base64, json, os, pathlib, re, secrets, subprocess, sys, time, urllib.error, urllib.request
@@ -60,6 +61,7 @@ ENV = load_env()
 TOKEN = ENV.get("BOT_TOKEN", "")
 OWNER = ENV.get("OWNER_ID", "")
 FRIEND = ENV.get("FRIEND_ID", "")
+FRIEND2 = ENV.get("FRIEND2_ID", "")
 
 
 def poster_name(user_id):
@@ -68,6 +70,8 @@ def poster_name(user_id):
         return ENV.get("OWNER_NAME", "ansh-m14x")
     if FRIEND not in ("", "0") and str(user_id) == FRIEND:
         return ENV.get("FRIEND_NAME", "JackeOWie")
+    if FRIEND2 not in ("", "0") and str(user_id) == FRIEND2:
+        return ENV.get("FRIEND2_NAME", "𝗥𝗮𝗺𝟭𝗻")
     return None
 
 
@@ -183,7 +187,7 @@ def save_requests(requests):
 
 
 def approvers():
-    return [i for i in (OWNER, FRIEND) if i not in ("", "0")]
+    return [i for i in (OWNER, FRIEND, FRIEND2) if i not in ("", "0")]
 
 
 def review(query, posts, replies):
