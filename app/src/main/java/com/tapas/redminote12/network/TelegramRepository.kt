@@ -31,7 +31,8 @@ class TelegramRepository {
                     timestampEpochSeconds = post.getLong("time"),
                     links = post.getJSONArray("links").objects()
                         .map { DownloadLink(it.getString("label"), it.getString("url")) },
-                    photos = (0 until photos.length()).map { photos.getString(it) }
+                    photos = (0 until photos.length()).map { photos.getString(it) },
+                    category = post.optString("category", "rom")
                 )
             })
         }

@@ -9,7 +9,7 @@ Put a .env file next to this script:
 import base64, json, os, pathlib, re, subprocess, sys, time, urllib.error, urllib.request
 
 REPO, BRANCH = "ansh-m14x/app-debug", "data"
-HELP = """/send text - new post (or a photo captioned /send, or reply /send to a message)
+HELP = """/send text - new post, then pick a category (also photo captioned /send, or reply /send)
 /list - show posts with their numbers
 /edit number new text - change a post
 /delete number - remove a post"""
@@ -113,13 +113,46 @@ def to_post(msg):
     }
 
 
+CATEGORIES = {"rom": "1) ROM post", "building": "2) Currently building", "upcoming": "3) Upcoming builds"}
+WELCOME = """Welcome to Tapas AOSP!
+
+To send a bug report or ROM suggestion, type /feedback followed by your message. Example:
+/feedback Camera crashes while recording"""
+
+
+def choose(query, posts, replies):
+    """The owner tapped a category button under a /send."""
+    menu = query.get("message", {})
+    source, category = menu.get("reply_to_message"), query.get("data")
+    if str(query["from"]["id"]) != OWNER or category not in CATEGORIES:
+        return posts
+
+    def done(words):
+        replies.append(("answerCallbackQuery", {"callback_query_id": query["id"]}))
+        replies.append(("editMessageText", {
+            "chat_id": menu["chat"]["id"], "message_id": menu["message_id"], "text": words}))
+
+    if not source:
+        done("That message is gone. Send it again.")
+        return posts
+    if any(p.get("source") == source["message_id"] for p in posts):
+        done("Already posted.")
+        return posts
+    post = to_post(source)
+    post.update(id=max((p["id"] for p in posts), default=0) + 1,
+                source=source["message_id"], category=category)
+    done(f"Posted as number {post['id']} in {CATEGORIES[category][3:]}.")
+    return [post] + posts
+
+
 def handle(msg, posts, replies):
     """Returns the new post list; messages to send are added to `replies`."""
     chat, sender = msg["chat"]["id"], msg.get("from", {})
     text = msg.get("text") or msg.get("caption") or ""
     match = re.match(r"/(\w+)", text)
     command = match.group(1) if match else None
-    say = lambda words, to=chat: replies.append((to, words))
+    say = lambda words, to=chat, **extra: replies.append(
+        ("sendMessage", {"chat_id": to, "text": words, **extra}))
     if msg["chat"]["type"] != "private":
         return posts
     if command == "id":
@@ -129,15 +162,18 @@ def handle(msg, posts, replies):
         number = parts[1] if len(parts) > 1 else ""
         found = next((p for p in posts if str(p["id"]) == number), None)
         if command == "send":
-            post = to_post(msg)
-            if not post["text"] and not post["photos"]:
+            own = re.sub(r"^/send(@\w+)?\s*", "", text)
+            source = msg if own or "photo" in msg else msg.get("reply_to_message")
+            if not source:
                 say("Use: /send your text, or reply /send to a message.")
                 return posts
-            post["id"] = max((p["id"] for p in posts), default=0) + 1
-            say(f"Posted as number {post['id']}.")
-            return [post] + posts
+            buttons = [[{"text": label, "callback_data": key}] for key, label in CATEGORIES.items()]
+            say("Which category?", reply_to_message_id=source["message_id"],
+                reply_markup={"inline_keyboard": buttons})
+            return posts
         if command == "list":
-            lines = [f"{p['id']}: {p['text'][:50] or '(photo)'}" for p in posts[:30]]
+            lines = [f"{p['id']} [{p.get('category', 'rom')}]: {p['text'][:50] or '(photo)'}"
+                     for p in posts[:30]]
             say("\n".join(lines) or "No posts yet.")
         elif command in ("edit", "delete") and not found:
             say("No post with that number. See /list.")
@@ -152,12 +188,18 @@ def handle(msg, posts, replies):
             return [changed if p is found else p for p in posts]
         else:
             say(HELP)
-    elif command == "start":
-        say("Send your feedback here (bug or ROM suggestion). I will tell the owner.")
-    elif text and OWNER not in ("", "0"):
-        name = "@" + sender["username"] if "username" in sender else sender.get("first_name", "Someone")
-        say(f"New suggestion from {name} (ID {sender.get('id')}):\n\n{text[:3500]}", OWNER)
-        say("Sent. Thank you!")
+    elif command == "feedback":
+        words = re.sub(r"^/feedback(@\w+)?\s*", "", text)
+        if not words:
+            say("Type your message after the command, like:\n/feedback Camera crashes")
+        elif OWNER not in ("", "0"):
+            name = "@" + sender["username"] if "username" in sender else sender.get("first_name", "Someone")
+            say(f"New feedback from {name} (ID {sender.get('id')}):\n\n{words[:3500]}", OWNER)
+            say("Thank you! I will tell the owner.")
+        else:
+            say("Feedback isn't ready yet. Please try later.")
+    else:
+        say(WELCOME)
     return posts
 
 
@@ -171,13 +213,15 @@ def process(updates, bot_name):
     for update in updates:
         if "message" in update:
             posts = handle(update["message"], posts, replies)
+        elif "callback_query" in update:
+            posts = choose(update["callback_query"], posts, replies)
     new = {"bot": bot_name, "serial": True, "posts": posts[:200]}
     if new != old:
         content = json.dumps(new, ensure_ascii=False, indent=1).encode()
         write_file("posts.json", content, file and file["sha"])
-    for chat, words in replies:
+    for method, params in replies:
         try:
-            api("sendMessage", chat_id=chat, text=words)
+            api(method, **params)
         except Exception as error:  # a blocked bot must not stop the others
             print("Reply failed:", type(error).__name__)
 
@@ -195,7 +239,7 @@ def main():
                 api("deleteWebhook")
                 bot_name = api("getMe")["username"]
                 process([], bot_name)
-            updates = api("getUpdates", offset=offset, timeout=50, allowed_updates=["message"])
+            updates = api("getUpdates", offset=offset, timeout=50, allowed_updates=["message", "callback_query"])
             if updates:
                 process(updates, bot_name)
                 offset = updates[-1]["update_id"] + 1

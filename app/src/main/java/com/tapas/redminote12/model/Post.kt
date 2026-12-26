@@ -9,7 +9,8 @@ data class Post(
     val text: String,
     val timestampEpochSeconds: Long,
     val links: List<DownloadLink>,
-    val photos: List<String>
+    val photos: List<String>,
+    val category: String
 )
 
 data class DownloadLink(

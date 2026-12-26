@@ -2,7 +2,10 @@ package com.tapas.redminote12.ui.feed
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,6 +23,8 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -32,6 +37,9 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,8 +59,9 @@ import java.util.Date
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FeedScreen(viewModel: FeedViewModel) {
+fun FeedScreen(viewModel: FeedViewModel, onSettings: () -> Unit) {
     val state by viewModel.uiState.collectAsState()
+    var category by rememberSaveable { mutableStateOf("rom") }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     Scaffold(
@@ -64,12 +73,25 @@ fun FeedScreen(viewModel: FeedViewModel) {
                     FilledTonalIconButton(onClick = { viewModel.refresh() }) {
                         Icon(Icons.Filled.Refresh, contentDescription = "Refresh")
                     }
+                    FilledTonalIconButton(onClick = onSettings) {
+                        Icon(Icons.Filled.Settings, contentDescription = "Settings")
+                    }
                 },
                 scrollBehavior = scrollBehavior
             )
         }
     ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            listOf("rom" to "ROM posts", "building" to "Currently building", "upcoming" to "Upcoming builds")
+                .forEach { (key, label) ->
+                    FilterChip(selected = category == key, onClick = { category = key }, label = { Text(label) })
+                }
+        }
+        Box(modifier = Modifier.fillMaxSize()) {
             when (val s = state) {
                 is FeedUiState.Loading -> CircularProgressIndicator(
                     modifier = Modifier.align(Alignment.Center)
@@ -78,13 +100,16 @@ fun FeedScreen(viewModel: FeedViewModel) {
                 is FeedUiState.Error ->
                     Message(Icons.Filled.CloudOff, stringResource(R.string.error_generic))
 
-                is FeedUiState.Loaded ->
-                    if (s.posts.isEmpty()) {
+                is FeedUiState.Loaded -> {
+                    val shown = s.posts.filter { it.category == category }
+                    if (shown.isEmpty()) {
                         Message(Icons.Filled.Inbox, stringResource(R.string.empty_feed))
                     } else {
-                        PostList(s.posts)
+                        PostList(shown)
                     }
+                }
             }
+        }
         }
     }
 }

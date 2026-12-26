@@ -27,7 +27,13 @@ fun SuggestScreen(botUsername: String, onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text("Suggestion box", style = MaterialTheme.typography.headlineLarge)
-        Text("Found a bug or have an idea for the ROMs? Tell us in our Telegram bot.")
+        Text("Found a bug or have an idea for the ROMs?")
+        Text(
+            "1. Tap the button below to open our Telegram bot.\n" +
+                "2. Press Start.\n" +
+                "3. Type /feedback, then your message, and send it.\n\n" +
+                "Example: /feedback Camera crashes while recording"
+        )
         Button(
             enabled = botUsername.isNotBlank(),
             onClick = { openLink("https://t.me/$botUsername") },

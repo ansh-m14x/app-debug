@@ -14,8 +14,8 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -28,6 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.tapas.redminote12.ui.settings.SettingsScreen
 import com.tapas.redminote12.ui.suggest.SuggestScreen
+import com.tapas.redminote12.ui.support.SupportScreen
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import com.tapas.redminote12.ui.feed.FeedScreen
@@ -53,8 +54,9 @@ class MainActivity : ComponentActivity() {
                     val tabs = listOf(
                         "Updates" to Icons.Filled.Home,
                         "Suggest" to Icons.Filled.Email,
-                        "Settings" to Icons.Filled.Settings
+                        "Support" to Icons.Filled.Favorite
                     )
+                    var showSettings by rememberSaveable { mutableStateOf(false) }
                     Scaffold(
                         contentWindowInsets = WindowInsets(0, 0, 0, 0),
                         bottomBar = {
@@ -62,7 +64,7 @@ class MainActivity : ComponentActivity() {
                                 tabs.forEachIndexed { index, (label, icon) ->
                                     NavigationBarItem(
                                         selected = tab == index,
-                                        onClick = { tab = index },
+                                        onClick = { tab = index; showSettings = false },
                                         icon = { Icon(icon, contentDescription = null) },
                                         label = { Text(label) }
                                     )
@@ -71,10 +73,11 @@ class MainActivity : ComponentActivity() {
                         }
                     ) { padding ->
                         Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
-                            when (tab) {
-                                0 -> FeedScreen(viewModel)
-                                1 -> SuggestScreen(viewModel.botUsername, onBack = { tab = 0 })
-                                else -> SettingsScreen(onBack = { tab = 0 })
+                            when {
+                                showSettings -> SettingsScreen(onBack = { showSettings = false })
+                                tab == 0 -> FeedScreen(viewModel, onSettings = { showSettings = true })
+                                tab == 1 -> SuggestScreen(viewModel.botUsername, onBack = { tab = 0 })
+                                else -> SupportScreen(onBack = { tab = 0 })
                             }
                         }
                     }
