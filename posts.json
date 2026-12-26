@@ -3,6 +3,44 @@
  "serial": true,
  "posts": [
   {
+   "id": 18,
+   "text": "HyperOS 4.0.100.1 | China\nAndroid Version: 17\nDevice: Redmi Note 12 4G/NFC\nBuild Date: 19/12/26\n\n▪️Download\n▪️Screenshots\n▪️Flashing Guide\n▪️Support Group\n▪️Donate\n\nNotes/Changelogs:\n- Based on Xiaomi 18 #venice\n- Beta Build\n- Selinux Enforcing\n- Kernel: 5.15.194 Stock\n- Google Services by Default\n- 64bit Only Vendor Based\n- Modded Camera (v6.7)\n- Modded App Vault\n- Modded Security Center\n- Modded Sound Recorder\n- Modded Theme Manager\n- Added ViaBrowser\n- Bugs: Vibrator\n- Disable Advanced Textures for smoothness\n- Uniperf Included\n- Firmware Included\n- Settle for 1-2 hours\nCredits:\n- @kashis_cringey_stuffs for Mods\n- @llionsmods for Mods\n- @LazyBones_LZY for Ported Camera\n- @xshashakime for Help\n- @cratcrots for Media Picker Fix\n- @AxFrds for Some Stuffs\n- @yougotme101 for Decrypt\n- @GalaxyTMM for Help\n- @Farh4d979 for Perf Hals\nBy: @tapaslover\nFollow: @ram1nprojects",
+   "time": 1798281568,
+   "links": [
+    {
+     "label": "Download",
+     "url": "https://4.0.100.1"
+    },
+    {
+     "label": "Download",
+     "url": "https://pixeldrain.com/u/zsWwNpbZ"
+    },
+    {
+     "label": "Screenshots",
+     "url": "https://t.me/ram1nss/359?single"
+    },
+    {
+     "label": "Flashing Guide",
+     "url": "https://telegra.ph/Flashing-Guide-Port-12-13"
+    },
+    {
+     "label": "Support Group",
+     "url": "https://t.me/ram1nprjkt"
+    },
+    {
+     "label": "Donate",
+     "url": "https://t.me/ServerHive_bot?start=dev_LF4WWD"
+    }
+   ],
+   "photos": [
+    "https://raw.githubusercontent.com/ansh-m14x/app-debug/data/photos/AQAD9iRrG_MmOUl-.jpg"
+   ],
+   "source": 263,
+   "category": "rom",
+   "author": "𝗥𝗮𝗺𝟭𝗻",
+   "source_chat": 7435471831
+  },
+  {
    "id": 17,
    "text": "Next Build :\n1. PixelOS \n2. The Clover Project",
    "time": 1798279873,
