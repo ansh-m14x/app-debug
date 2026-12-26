@@ -3,16 +3,6 @@
  "serial": true,
  "posts": [
   {
-   "id": 19,
-   "text": "i want to post",
-   "time": 1798281953,
-   "links": [],
-   "photos": [],
-   "category": "rom",
-   "author": "𝗥𝗮𝗺𝟭𝗻",
-   "request": "41b297d5"
-  },
-  {
    "id": 17,
    "text": "Next Build :\n1. PixelOS \n2. The Clover Project",
    "time": 1798279873,
