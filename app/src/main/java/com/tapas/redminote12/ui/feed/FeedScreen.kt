@@ -37,7 +37,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
+import android.widget.Toast
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -65,6 +68,10 @@ import java.util.Date
 @Composable
 fun FeedScreen(viewModel: FeedViewModel, onSettings: () -> Unit) {
     val state by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
+    LaunchedEffect(viewModel) {
+        viewModel.messages.collect { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+    }
     var category by rememberSaveable { mutableStateOf("rom") }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
@@ -74,7 +81,7 @@ fun FeedScreen(viewModel: FeedViewModel, onSettings: () -> Unit) {
             LargeTopAppBar(
                 title = { Text(stringResource(R.string.feed_title), fontWeight = FontWeight.Bold) },
                 actions = {
-                    FilledTonalIconButton(onClick = { viewModel.refresh() }) {
+                    FilledTonalIconButton(onClick = { viewModel.refresh(byUser = true) }) {
                         Icon(Icons.Filled.Refresh, contentDescription = "Refresh")
                     }
                     FilledTonalIconButton(onClick = onSettings) {

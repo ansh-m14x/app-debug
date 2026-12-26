@@ -1,0 +1,4 @@
+<resources>
+    <!-- Keeps the window behind the app dark in dark mode. -->
+    <style name="Theme.RedmiNote12" parent="android:Theme.Material.NoActionBar" />
+</resources>
