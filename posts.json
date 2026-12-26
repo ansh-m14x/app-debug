@@ -3,6 +3,56 @@
  "serial": true,
  "posts": [
   {
+   "id": 13,
+   "text": "LunarisAOSP 3.14 • UNOFFICIAL\nAndroid 16 | Gapps | Vanilla\nDevice: Redmi Note 12 4G/NFC\nBuild Date: 14/12/2026\n\nDownloads: Vanilla | Gapps\n\nInstallation | Screenshots\n\nFirmware:\n2.0.204.0.VMGMIXM (topaz) / 2.0.205.0.VMTMIXM (tapas)\nChangelogs:\n- Merged [11/12] - HotFix Update\n- Build with latest source\n- Signed build\nCredits:\n- @tonystark250 for ss\n- @lllanncvnkk for testing feature and rom stability\nBy: @JackeOWie",
+   "time": 1798266159,
+   "links": [
+    {
+     "label": "Vanilla",
+     "url": "https://artifacts.serverhive.in/?id=lunaris-aosp-tapas-20261214-030152034680"
+    },
+    {
+     "label": "Gapps",
+     "url": "https://artifacts.serverhive.in/?id=lunaris-aosp-tapas-20261214-032438992716"
+    },
+    {
+     "label": "Installation",
+     "url": "https://telegra.ph/Flashing-Guide-Ultimate-Guide-01-28"
+    },
+    {
+     "label": "Screenshots",
+     "url": "https://t.me/CryoAOSP/90"
+    },
+    {
+     "label": "2.0.204.0.VMGMIXM",
+     "url": "https://xmfirmwareupdater.com/firmware/topaz/stable/OS2.0.204.0.VMGMIXM/"
+    },
+    {
+     "label": "2.0.205.0.VMTMIXM",
+     "url": "https://xmfirmwareupdater.com/firmware/tapas/stable/OS2.0.205.0.VMTMIXM/"
+    },
+    {
+     "label": "@tonystark250",
+     "url": "https://t.me/tonystark250"
+    },
+    {
+     "label": "@lllanncvnkk",
+     "url": "https://t.me/lllanncvnkk"
+    },
+    {
+     "label": "@JackeOWie",
+     "url": "https://t.me/JackeOWie"
+    }
+   ],
+   "photos": [
+    "https://raw.githubusercontent.com/ansh-m14x/app-debug/data/photos/AQADVhRrGzJZCFV-.jpg"
+   ],
+   "source": 175,
+   "category": "rom",
+   "author": "ansh-m14x",
+   "source_chat": 846522857
+  },
+  {
    "id": 12,
    "text": "Project InfinityX 4.3•UNOFFICIAL\nAndroid 17 | Gapps | Vanilla\nRedmi Note 12 4G/NFC (topaz/tapas)\nBuild Date: 14/12/2026\n\nDownloads : Vanilla | Full\n  \nInstallation | Screenshots \n\nFirmware:\n2.0.206.0.VMGMIXM (topaz) / 2.0.207.0.VMTMIXM (tapas)\nChangelogs:\n- Merged Desember 2026 Security Patch \n- Source Latest\n- Fix miuicam Crash \n- Signed build\nCredits:\n- @DINESH_4k_king For Testing and providing screenshots\n- @AliHasan7671 for resources\n- SD685 Development Team &SM6225-AD Development Team\n- @K010100110110111101101100 for detailed flashing guide\n\nBy: @JackeOWie",
    "time": 1798266159,
