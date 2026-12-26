@@ -213,7 +213,7 @@ def review(query, posts, replies):
         request["done"] = True
         save_requests(requests)
         done(f"Rejected the request from {request['name']}.")
-        tell("Your post request was not approved.")
+        tell("❌ No, your ROM post request was not approved.")
     elif action == "yes":
         done(f"Request from {request['name']}. Which category?",
              reply_markup=category_buttons(f"req:{{}}:{key}", f"req:no:{key}"))
@@ -222,7 +222,7 @@ def review(query, posts, replies):
         post.update(id=max((p["id"] for p in posts), default=0) + 1, category=action,
                     author=author, request=key)
         done(f"✅ Posted as number {post['id']} (request from {request['name']}).")
-        tell("✅ Your post request was approved and is now in the app.")
+        tell("✅ Yes! Your ROM post was approved and posted in the app.")
         replies.append(("request_done", {"key": key}))
         return [post] + posts
     return posts
@@ -370,7 +370,7 @@ def handle(msg, posts, replies):
                 replies.append(("ask_approval", {
                     "to": approver, "from_chat": chat, "message": source["message_id"], "key": key,
                     "text": f"📮 Post request from {name} (ID {sender.get('id')}).\nPost this?"}))
-            say("✅ Request sent for approval.")
+            say("⏳ Request sent. Please wait for approval; I will tell you the result.")
     elif command == "feedback":
         words = re.sub(r"^/feedback(@\w+)?\s*", "", text)
         if not words:
