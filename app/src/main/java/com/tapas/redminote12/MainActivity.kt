@@ -1,5 +1,6 @@
 package com.tapas.redminote12
 
+import android.Manifest
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -9,6 +10,16 @@ import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.lifecycleScope
+import com.tapas.redminote12.notify.CheckWorker
+import com.tapas.redminote12.notify.Notifier
+import com.tapas.redminote12.ui.feed.FeedUiState
+import com.tapas.redminote12.update.Updater
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -45,9 +56,23 @@ class MainActivity : ComponentActivity() {
 
     private val viewModel: FeedViewModel by viewModels()
 
+    private val askNotifications =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        CheckWorker.schedule(applicationContext)
+        if (Build.VERSION.SDK_INT >= 33 && savedInstanceState == null) {
+            askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        // Every load (opening the app or Refresh) announces posts not seen before.
+        lifecycleScope.launch {
+            viewModel.uiState.collect {
+                if (it is FeedUiState.Loaded) Notifier.onPosts(applicationContext, it.posts)
+            }
+        }
+        val openSettings = intent.getBooleanExtra(Notifier.OPEN_SETTINGS, false)
         // Stops Android adding its own light backing behind the navigation buttons.
         if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
         setContent {
@@ -59,7 +84,30 @@ class MainActivity : ComponentActivity() {
                         "Suggest" to Icons.Filled.Email,
                         "Support" to Icons.Filled.Favorite
                     )
-                    var showSettings by rememberSaveable { mutableStateOf(false) }
+                    var showSettings by rememberSaveable { mutableStateOf(openSettings) }
+                    var update by rememberSaveable { mutableStateOf<String?>(null) }
+                    var checked by rememberSaveable { mutableStateOf(false) }
+                    LaunchedEffect(Unit) {
+                        if (checked) return@LaunchedEffect
+                        checked = true
+                        runCatching { Updater.check() }.getOrNull()?.let {
+                            Notifier.onUpdate(applicationContext, it.version)
+                            if (!openSettings) update = it.version
+                        }
+                    }
+                    update?.let { version ->
+                        AlertDialog(
+                            onDismissRequest = { update = null },
+                            title = { Text("Update available") },
+                            text = { Text("Version $version is ready to install.") },
+                            confirmButton = {
+                                TextButton(onClick = { update = null; showSettings = true }) { Text("Update") }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { update = null }) { Text("Later") }
+                            }
+                        )
+                    }
                     Scaffold(
                         contentWindowInsets = WindowInsets(0, 0, 0, 0),
                         bottomBar = {
