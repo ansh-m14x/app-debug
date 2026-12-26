@@ -3,6 +3,52 @@
  "serial": true,
  "posts": [
   {
+   "id": 14,
+   "text": "#Crdroid #CinnamonBun #Topaz #Tapas\nCrdroid  A17 • UnOfficial\nAndroid Version: 17\nDevice: Redmi Note 12 4G/NFC\nBuild Date: 23/12/26\n\n▪️Download : \n        Gapps \nGofile / Mirror \n        Vanilla\nGofile / Mirror \n▪️Screenshots\n▪️Flashing Guide\n▪️Support Group\n▪️Donate\n\nNotes/Changelogs:\n- Gapps Build\n- Dolby Included\n- KProfile Included(flash compatible kernel )\n- Variant: user-Gapps\n- Release: cp2a\nFirmware:\n- OS2.0.205.0.VMTMIXM (tapas)\n- OS2.0.204.0.VMGMIXM (topaz)\nCredits:\n- @JackeOWie for Helping and\nGuide\n- thanks to @DINESH_4k_king for testing \nBy: @Ansh_m14x\nJoin: @Redminote12dev\nFollow:@RedmiNote12Updates",
+   "time": 1798266582,
+   "links": [
+    {
+     "label": "Gapps · Gofile",
+     "url": "https://gofile.io/d/RNv2k5T1"
+    },
+    {
+     "label": "Gapps · Mirror",
+     "url": "https://t.me/redminote12Dumps/95"
+    },
+    {
+     "label": "Vanilla · Gofile",
+     "url": "https://gofile.io/d/NfK6m8iR"
+    },
+    {
+     "label": "Vanilla · Mirror",
+     "url": "https://t.me/redminote12Dumps/24"
+    },
+    {
+     "label": "Screenshots",
+     "url": "https://t.me/RedmiNote12Updates/34"
+    },
+    {
+     "label": "Flashing Guide",
+     "url": "https://telegra.ph/Flashing-Guide-12-06"
+    },
+    {
+     "label": "Support Group",
+     "url": "https://t.me/Redminote12dev"
+    },
+    {
+     "label": "Donate",
+     "url": "https://t.me/ServerHive_bot?start=dev_JSM886"
+    }
+   ],
+   "photos": [
+    "https://raw.githubusercontent.com/ansh-m14x/app-debug/data/photos/AQADVRZrG1DyaFV-.jpg"
+   ],
+   "source": 199,
+   "category": "rom",
+   "author": "ansh-m14x",
+   "source_chat": 846522857
+  },
+  {
    "id": 13,
    "text": "LunarisAOSP 3.14 • UNOFFICIAL\nAndroid 16 | Gapps | Vanilla\nDevice: Redmi Note 12 4G/NFC\nBuild Date: 14/12/2026\n\nDownloads: Vanilla | Gapps\n\nInstallation | Screenshots\n\nFirmware:\n2.0.204.0.VMGMIXM (topaz) / 2.0.205.0.VMTMIXM (tapas)\nChangelogs:\n- Merged [11/12] - HotFix Update\n- Build with latest source\n- Signed build\nCredits:\n- @tonystark250 for ss\n- @lllanncvnkk for testing feature and rom stability\nBy: @JackeOWie",
    "time": 1798266159,
