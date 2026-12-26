@@ -3,6 +3,16 @@
  "serial": true,
  "posts": [
   {
+   "id": 19,
+   "text": "i want to post",
+   "time": 1798281953,
+   "links": [],
+   "photos": [],
+   "category": "rom",
+   "author": "𝗥𝗮𝗺𝟭𝗻",
+   "request": "41b297d5"
+  },
+  {
    "id": 18,
    "text": "HyperOS 4.0.100.1 | China\nAndroid Version: 17\nDevice: Redmi Note 12 4G/NFC\nBuild Date: 19/12/26\n\n▪️Download\n▪️Screenshots\n▪️Flashing Guide\n▪️Support Group\n▪️Donate\n\nNotes/Changelogs:\n- Based on Xiaomi 18 #venice\n- Beta Build\n- Selinux Enforcing\n- Kernel: 5.15.194 Stock\n- Google Services by Default\n- 64bit Only Vendor Based\n- Modded Camera (v6.7)\n- Modded App Vault\n- Modded Security Center\n- Modded Sound Recorder\n- Modded Theme Manager\n- Added ViaBrowser\n- Bugs: Vibrator\n- Disable Advanced Textures for smoothness\n- Uniperf Included\n- Firmware Included\n- Settle for 1-2 hours\nCredits:\n- @kashis_cringey_stuffs for Mods\n- @llionsmods for Mods\n- @LazyBones_LZY for Ported Camera\n- @xshashakime for Help\n- @cratcrots for Media Picker Fix\n- @AxFrds for Some Stuffs\n- @yougotme101 for Decrypt\n- @GalaxyTMM for Help\n- @Farh4d979 for Perf Hals\nBy: @tapaslover\nFollow: @ram1nprojects",
    "time": 1798281568,
