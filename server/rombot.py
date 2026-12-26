@@ -29,13 +29,13 @@ HELP = """📖 <b>How to use</b>
 Access users can edit and delete only their own posts."""
 
 COMMANDS = [
-    ("start", "👋 Welcome"),
-    ("help", "📖 How to use"),
-    ("feedback", "💬 Send feedback"),
-    ("send", "🔒 New post (owner/access only)"),
-    ("list", "🔒 Show posts (owner/access only)"),
-    ("edit", "🔒 Change a post (owner/access only)"),
-    ("delete", "🔒 Remove a post (owner/access only)"),
+    ("start", "Start the bot"),
+    ("help", "How to use"),
+    ("feedback", "Send feedback"),
+    ("send", "New post (owner and access users only)"),
+    ("list", "Show posts (owner and access users only)"),
+    ("edit", "Edit a post (owner and access users only)"),
+    ("delete", "Delete a post (owner and access users only)"),
 ]
 PROMPT = "📝 Send your post now"
 BANNER = f"https://raw.githubusercontent.com/{REPO}/tapas/server/banner.png"
