@@ -3,6 +3,44 @@
  "serial": true,
  "posts": [
   {
+   "id": 12,
+   "text": "Project InfinityX 4.3•UNOFFICIAL\nAndroid 17 | Gapps | Vanilla\nRedmi Note 12 4G/NFC (topaz/tapas)\nBuild Date: 14/12/2026\n\nDownloads : Vanilla | Full\n  \nInstallation | Screenshots \n\nFirmware:\n2.0.206.0.VMGMIXM (topaz) / 2.0.207.0.VMTMIXM (tapas)\nChangelogs:\n- Merged Desember 2026 Security Patch \n- Source Latest\n- Fix miuicam Crash \n- Signed build\nCredits:\n- @DINESH_4k_king For Testing and providing screenshots\n- @AliHasan7671 for resources\n- SD685 Development Team &SM6225-AD Development Team\n- @K010100110110111101101100 for detailed flashing guide\n\nBy: @JackeOWie",
+   "time": 1798266159,
+   "links": [
+    {
+     "label": "Vanilla",
+     "url": "https://artifacts.serverhive.in/?id=project-infinity-x-tapas-20261213-202147072802"
+    },
+    {
+     "label": "Full",
+     "url": "https://artifacts.serverhive.in/?id=project-infinity-x-tapas-20261213-151602106894"
+    },
+    {
+     "label": "Installation",
+     "url": "https://telegra.ph/Flashing-Guide-Ultimate-Guide-01-28"
+    },
+    {
+     "label": "Screenshots",
+     "url": "https://t.me/CryoAOSP/119"
+    },
+    {
+     "label": "2.0.206.0.VMGMIXM",
+     "url": "https://xmfirmwareupdater.com/firmware/topaz/stable/OS2.0.206.0.VMGMIXM/"
+    },
+    {
+     "label": "2.0.207.0.VMTMIXM",
+     "url": "https://xmfirmwareupdater.com/firmware/tapas/stable/OS2.0.207.0.VMTMIXM/"
+    }
+   ],
+   "photos": [
+    "https://raw.githubusercontent.com/ansh-m14x/app-debug/data/photos/AQADKBZrG7AUKVV8.jpg"
+   ],
+   "source": 174,
+   "category": "rom",
+   "author": "ansh-m14x",
+   "source_chat": 846522857
+  },
+  {
    "id": 11,
    "text": "Halcyon OS 17 • UnOfficial\nAndroid Version: 17\nDevice: Redmi Note 12 4G/NFC\nBuild Date: 18/12/26\n\n▪️Download\n     Pix-drain \n     Gapps / Vanilla \n▪️Screenshots\n▪️Flashing Guide\n▪️Support Group\n▪️Donate\n\nNotes/Changelogs:\n- Gapps Build\n- Vanilla Build\n- Dolby Included\n- KProfile Included(flash compatible kernel )\n- Variant: user-Gapps\n- vanilla-userdebug\n- Release: cp2a\nFirmware:\n- OS2.0.205.0.VMTMIXM (tapas)\n- OS2.0.204.0.VMGMIXM (topaz)\nCredits:\n- @JackeOWie for Helping and Guide\n- thanks to @DINESH_4k_king for testing \nBy: @Ansh_m14x\nJoin: https://t.me/Redminote12dev",
    "time": 1798266159,
