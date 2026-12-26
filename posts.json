@@ -1,15 +1,16 @@
 {
  "bot": "Post6225_bot",
+ "serial": true,
  "posts": [
   {
-   "id": 21,
+   "id": 2,
    "text": "hello guys",
    "time": 1798256144,
    "links": [],
    "photos": []
   },
   {
-   "id": 15,
+   "id": 1,
    "text": "building Lightning os 😀",
    "time": 1798255833,
    "links": [],
