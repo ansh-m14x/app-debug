@@ -133,8 +133,9 @@ def handle(msg, posts, replies):
             if not post["text"] and not post["photos"]:
                 say("Use: /send your text, or reply /send to a message.")
                 return posts
+            post["id"] = max((p["id"] for p in posts), default=0) + 1
             say(f"Posted as number {post['id']}.")
-            return [post] + [p for p in posts if p["id"] != post["id"]]
+            return [post] + posts
         if command == "list":
             lines = [f"{p['id']}: {p['text'][:50] or '(photo)'}" for p in posts[:30]]
             say("\n".join(lines) or "No posts yet.")
@@ -165,10 +166,12 @@ def process(updates, bot_name):
     file = read_file("posts.json")
     old = json.loads(base64.b64decode(file["content"])) if file else {"bot": "", "posts": []}
     posts, replies = old["posts"], []
+    if not old.get("serial"):  # one time: renumber older posts 1, 2, 3...
+        posts = [{**p, "id": len(posts) - i} for i, p in enumerate(posts)]
     for update in updates:
         if "message" in update:
             posts = handle(update["message"], posts, replies)
-    new = {"bot": bot_name, "posts": posts[:200]}
+    new = {"bot": bot_name, "serial": True, "posts": posts[:200]}
     if new != old:
         content = json.dumps(new, ensure_ascii=False, indent=1).encode()
         write_file("posts.json", content, file and file["sha"])
