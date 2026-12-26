@@ -7,10 +7,17 @@ including any download links found in each post.
 
 ## How it works
 
-- `.github/workflows/bot.yml` runs `server/bot.py` about every 5 minutes.
-- The owner sends `/send ...` to the bot; posts are saved on the `data` branch.
-- Suggestions sent to the bot are forwarded to the owner.
-- Secrets: `TELEGRAM_BOT_TOKEN`, `OWNER_ID` (send `/id` to the bot).
+- `server/bot.py` runs in Termux; posts are saved on the `data` branch.
+- The owner sends `/send ...`; suggestions sent to the bot are forwarded to them.
+
+## Running the bot in Termux
+
+    pkg install git python gh
+    gh auth login && gh auth setup-git
+    git clone -b tapas https://github.com/ansh-m14x/app-debug ~/app-debug
+    nano ~/.rombot.env      # BOT_TOKEN=...  and  OWNER_ID=...
+    chmod 600 ~/.rombot.env
+    bash ~/app-debug/server/termux.sh
 
 ## Releasing
 

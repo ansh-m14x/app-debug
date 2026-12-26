@@ -1,4 +1,4 @@
-"""Run by .github/workflows/bot.yml: reads the bot's messages and publishes /send posts.
+"""Run by server/termux.sh: reads the bot's messages and publishes /send posts.
 
 Posts live in posts.json and photos/ on the `data` branch, which the app reads.
 """
