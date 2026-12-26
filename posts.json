@@ -3,6 +3,16 @@
  "serial": true,
  "posts": [
   {
+   "id": 8,
+   "text": "hello guys",
+   "time": 1798264903,
+   "links": [],
+   "photos": [],
+   "category": "rom",
+   "author": "ansh-m14x",
+   "request": "6017a7be"
+  },
+  {
    "id": 7,
    "text": "📝 Send your post now as a reply to this message. Text or photo.",
    "time": 1798264665,
