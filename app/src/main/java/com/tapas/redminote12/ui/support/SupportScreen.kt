@@ -42,6 +42,12 @@ private val others = listOf(
         role = "Developer for tapas/topaz",
         links = listOf("GitHub: Codename-riho" to "https://github.com/Codename-riho"),
         donate = "https://t.me/ServerHive_bot?start=dev_6TV7YV"
+    ),
+    Developer(
+        name = "𝗥𝗮𝗺𝟭𝗻",
+        role = "Developer for tapas/topaz",
+        links = listOf("Telegram: @tapaslover" to "https://t.me/tapaslover"),
+        donate = "https://t.me/ServerHive_bot?start=dev_LF4WWD"
     )
 )
 
