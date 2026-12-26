@@ -26,7 +26,7 @@ HELP = """📖 <b>How to use</b>
 /send: new post
 /list: posts and their numbers
 /edit number text: change a post
-/delete number: remove a post
+/delete: choose a post to remove
 
 Access users can edit and delete only their own posts."""
 
@@ -203,6 +203,71 @@ def category_fields(choice):
     return {"category": choice}
 
 
+SECTIONS = {"aosp": "AOSP ROMs", "port": "Port ROMs",
+            "building": "Currently building", "upcoming": "Upcoming builds"}
+
+
+def section_of(post):
+    category = post.get("category", "rom")
+    return post.get("type", "aosp") if category == "rom" else category
+
+
+def can_change(user_id, post):
+    """The owner can change every post; others only their own."""
+    if str(user_id) == OWNER:
+        return True
+    name = poster_name(user_id)
+    approved = load_requests().get(post.get("request"), {}).get("by_id") == user_id
+    return bool(name) and (post.get("author") == name or approved)
+
+
+def section_buttons():
+    rows = [[{"text": label, "callback_data": f"del:in:{key}"}] for key, label in SECTIONS.items()]
+    return {"inline_keyboard": rows + [[{"text": "✖️ Cancel", "callback_data": "del:no"}]]}
+
+
+def delete_menu(query, posts, replies):
+    """The /delete buttons: section, then post, then confirmation."""
+    menu, user = query.get("message", {}), query["from"]["id"]
+    parts = query["data"].split(":")
+    if not poster_name(user):
+        return posts
+
+    def show(words, rows=None):
+        replies.append(("answerCallbackQuery", {"callback_query_id": query["id"]}))
+        extra = {"reply_markup": {"inline_keyboard": rows}} if rows else {}
+        replies.append(("editMessageText", {
+            "chat_id": menu["chat"]["id"], "message_id": menu["message_id"], "text": words, **extra}))
+
+    def button(label, data):
+        return [{"text": label, "callback_data": data}]
+
+    action = parts[1]
+    if action == "no":
+        show("Cancelled. Nothing was deleted.")
+    elif action == "back":
+        show("🗑 Delete from where?", section_buttons()["inline_keyboard"])
+    elif action == "in":
+        mine = [p for p in posts if section_of(p) == parts[2] and can_change(user, p)][:30]
+        rows = [button(f"{p['id']}. {p['text'].replace(chr(10), ' ')[:40] or '(photo)'}",
+                       f"del:ask:{p['id']}:{p['time']}") for p in mine]
+        show(f"{SECTIONS[parts[2]]}: which post?" if mine else "No posts you can delete here.",
+             rows + [button("⬅️ Back", "del:back"), button("✖️ Cancel", "del:no")])
+    else:
+        # The time guards against an old button hitting a reused post number.
+        found = next((p for p in posts if [str(p["id"]), str(p["time"])] == parts[2:4]), None)
+        if not found or not can_change(user, found):
+            show("That post is no longer available.")
+        elif action == "ask":
+            show(f"Delete post {found['id']}?\n\n{found['text'][:200] or '(photo)'}",
+                 [button("🗑 Yes, delete", f"del:yes:{found['id']}:{found['time']}"),
+                  button("⬅️ Back", f"del:in:{section_of(found)}")])
+        elif action == "yes":
+            show(f"🗑 Deleted post {found['id']}.")
+            return [p for p in posts if p is not found]
+    return posts
+
+
 def review(query, posts, replies):
     """A poster answered Yes/No, or picked a category, for someone's request."""
     menu = query.get("message", {})
@@ -262,6 +327,8 @@ def category_buttons(data="{}", cancel="no"):
 
 def choose(query, posts, replies):
     """A poster tapped a button under one of the bot's questions."""
+    if query.get("data", "").startswith("del:"):
+        return delete_menu(query, posts, replies)
     if query.get("data", "").startswith("req:"):
         return review(query, posts, replies)
     menu = query.get("message", {})
@@ -357,6 +424,8 @@ def handle(msg, posts, replies):
             lines = [f"{p['id']} [{p.get('type', 'aosp') if p.get('category', 'rom') == 'rom' else p['category']}]: {p['text'][:50] or '(photo)'}"
                      for p in posts[:30]]
             say("\n".join(lines) or "No posts yet.")
+        elif command == "delete" and not number:
+            say("🗑 Delete from where?", reply_markup=section_buttons())
         elif command in ("edit", "delete") and not found:
             say("No post with that number. See /list.")
         elif (command in ("edit", "delete") and str(sender.get("id")) != OWNER
