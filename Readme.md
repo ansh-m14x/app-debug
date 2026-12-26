@@ -7,17 +7,9 @@ including any download links found in each post.
 
 ## How it works
 
-- `server/bot.py` runs in Termux; posts are saved on the `data` branch.
-- The owner sends `/send ...`; suggestions sent to the bot are forwarded to them.
-
-## Running the bot in Termux
-
-    pkg install git python gh
-    gh auth login && gh auth setup-git
-    git clone -b tapas https://github.com/ansh-m14x/app-debug ~/app-debug
-    nano ~/.rombot.env      # BOT_TOKEN=...  and  OWNER_ID=...
-    chmod 600 ~/.rombot.env
-    bash ~/app-debug/server/termux.sh
+- `server/rombot.py` runs in Termux; posts are saved on the `data` branch.
+- Settings go in a `.env` file next to it: `BOT_TOKEN`, `OWNER_ID`.
+- Commands: `/send`, `/list`, `/edit`, `/delete`.
 
 ## Releasing
 

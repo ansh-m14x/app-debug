@@ -1,0 +1,209 @@
+#!/usr/bin/env python3
+"""ROM Updates bot. Run in Termux:  python rombot.py
+
+Put a .env file next to this script:
+    BOT_TOKEN=token from @BotFather
+    OWNER_ID=your Telegram ID (send /id to the bot to see it)
+    GITHUB_TOKEN=optional; if missing, the `gh auth login` token is used
+"""
+import base64, json, os, pathlib, re, subprocess, sys, time, urllib.error, urllib.request
+
+REPO, BRANCH = "ansh-m14x/app-debug", "data"
+HELP = """/send text - new post (or a photo captioned /send, or reply /send to a message)
+/list - show posts with their numbers
+/edit number new text - change a post
+/delete number - remove a post"""
+
+
+def load_env():
+    env = dict(os.environ)
+    file = pathlib.Path(__file__).resolve().with_name(".env")
+    if file.exists():
+        for line in file.read_text().splitlines():
+            key, sep, value = line.partition("=")
+            if sep and not key.strip().startswith("#"):
+                env[key.strip()] = value.strip().strip("\"'")
+    return env
+
+
+ENV = load_env()
+TOKEN = ENV.get("BOT_TOKEN", "")
+OWNER = ENV.get("OWNER_ID", "")
+
+
+def github_token():
+    if ENV.get("GITHUB_TOKEN"):
+        return ENV["GITHUB_TOKEN"]
+    try:
+        return subprocess.check_output(["gh", "auth", "token"], text=True).strip()
+    except (OSError, subprocess.CalledProcessError):
+        sys.exit("Run `gh auth login`, or add GITHUB_TOKEN to .env")
+
+
+def call(url, data=None, headers=None, method=None):
+    body = json.dumps(data).encode() if data is not None else None
+    request = urllib.request.Request(
+        url, body, {"content-type": "application/json", **(headers or {})}, method=method)
+    with urllib.request.urlopen(request, timeout=70) as response:
+        return json.load(response)
+
+
+def api(method, **params):
+    return call(f"https://api.telegram.org/bot{TOKEN}/{method}", params)["result"]
+
+
+def github(path, data=None):
+    url = f"https://api.github.com/repos/{REPO}/contents/{path}"
+    if data is None:
+        url += f"?ref={BRANCH}"
+    return call(url, data, {"authorization": f"Bearer {GH}",
+                            "accept": "application/vnd.github+json"},
+                "PUT" if data is not None else None)
+
+
+def read_file(path):
+    try:
+        return github(path)
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return None
+        raise
+
+
+def write_file(path, content, sha=None):
+    data = {"message": f"Update {path}", "branch": BRANCH,
+            "content": base64.b64encode(content).decode()}
+    if sha:
+        data["sha"] = sha
+    github(path, data)
+
+
+def save_photo(photo):
+    name = f"photos/{photo['file_unique_id']}.jpg"
+    if not read_file(name):
+        path = api("getFile", file_id=photo["file_id"])["file_path"]
+        url = f"https://api.telegram.org/file/bot{TOKEN}/{path}"
+        with urllib.request.urlopen(url, timeout=70) as response:
+            write_file(name, response.read())
+    return f"https://raw.githubusercontent.com/{REPO}/{BRANCH}/{name}"
+
+
+def to_post(msg):
+    # The content is this message, or the one replied to with a bare /send.
+    raw = msg.get("text") or msg.get("caption") or ""
+    own = re.sub(r"^/send(@\w+)?\s*", "", raw)
+    src = msg if own or "photo" in msg else msg.get("reply_to_message", msg)
+    full = src.get("text") or src.get("caption") or ""
+    utf16 = full.encode("utf-16-le")  # Telegram offsets count UTF-16 units
+    links = {}
+    for e in src.get("entities") or src.get("caption_entities") or []:
+        if e["type"] not in ("url", "text_link"):
+            continue
+        shown = utf16[e["offset"] * 2:(e["offset"] + e["length"]) * 2].decode("utf-16-le")
+        url = e.get("url") or shown
+        if not re.match(r"https?://", url, re.I):
+            url = "https://" + url
+        links.setdefault(url, shown[:40] if "url" in e else "Download")
+    return {
+        "id": msg["message_id"],
+        "text": (own if src is msg else full).strip(),
+        "time": msg["date"],
+        "links": [{"label": label, "url": url} for url, label in links.items()],
+        "photos": [save_photo(src["photo"][-1])] if "photo" in src else [],
+    }
+
+
+def handle(msg, posts, replies):
+    """Returns the new post list; messages to send are added to `replies`."""
+    chat, sender = msg["chat"]["id"], msg.get("from", {})
+    text = msg.get("text") or msg.get("caption") or ""
+    match = re.match(r"/(\w+)", text)
+    command = match.group(1) if match else None
+    say = lambda words, to=chat: replies.append((to, words))
+    if msg["chat"]["type"] != "private":
+        return posts
+    if command == "id":
+        say(f"Your ID is {sender.get('id')}")
+    elif str(sender.get("id")) == OWNER:
+        parts = text.split(maxsplit=2)
+        number = parts[1] if len(parts) > 1 else ""
+        found = next((p for p in posts if str(p["id"]) == number), None)
+        if command == "send":
+            post = to_post(msg)
+            if not post["text"] and not post["photos"]:
+                say("Use: /send your text, or reply /send to a message.")
+                return posts
+            say(f"Posted as number {post['id']}.")
+            return [post] + [p for p in posts if p["id"] != post["id"]]
+        if command == "list":
+            lines = [f"{p['id']}: {p['text'][:50] or '(photo)'}" for p in posts[:30]]
+            say("\n".join(lines) or "No posts yet.")
+        elif command in ("edit", "delete") and not found:
+            say("No post with that number. See /list.")
+        elif command == "delete":
+            say("Deleted.")
+            return [p for p in posts if p is not found]
+        elif command == "edit" and len(parts) == 3:
+            urls = re.findall(r"https?://\S+", parts[2])
+            changed = {**found, "text": parts[2],
+                       "links": [{"label": "Download", "url": u} for u in dict.fromkeys(urls)]}
+            say("Updated.")
+            return [changed if p is found else p for p in posts]
+        else:
+            say(HELP)
+    elif command == "start":
+        say("Send your bug report or ROM suggestion here.")
+    elif text and OWNER not in ("", "0"):
+        name = "@" + sender["username"] if "username" in sender else sender.get("first_name", "Someone")
+        say(f"New suggestion from {name} (ID {sender.get('id')}):\n\n{text[:3500]}", OWNER)
+        say("Sent. Thank you!")
+    return posts
+
+
+def process(updates, bot_name):
+    """Saves any changes first, then replies, so a failed save is retried."""
+    file = read_file("posts.json")
+    old = json.loads(base64.b64decode(file["content"])) if file else {"bot": "", "posts": []}
+    posts, replies = old["posts"], []
+    for update in updates:
+        if "message" in update:
+            posts = handle(update["message"], posts, replies)
+    new = {"bot": bot_name, "posts": posts[:200]}
+    if new != old:
+        content = json.dumps(new, ensure_ascii=False, indent=1).encode()
+        write_file("posts.json", content, file and file["sha"])
+    for chat, words in replies:
+        try:
+            api("sendMessage", chat_id=chat, text=words)
+        except Exception as error:  # a blocked bot must not stop the others
+            print("Reply failed:", type(error).__name__)
+
+
+def main():
+    global GH
+    if not TOKEN:
+        sys.exit("Add BOT_TOKEN to the .env file next to this script")
+    GH = github_token()
+    offset, bot_name = None, None
+    print("Bot is running. Press Ctrl+C to stop.")
+    while True:
+        try:
+            if bot_name is None:
+                api("deleteWebhook")
+                bot_name = api("getMe")["username"]
+                process([], bot_name)
+            updates = api("getUpdates", offset=offset, timeout=50, allowed_updates=["message"])
+            if updates:
+                process(updates, bot_name)
+                offset = updates[-1]["update_id"] + 1
+        except KeyboardInterrupt:
+            break
+        except Exception as error:  # network drop etc.; never print the token
+            print("Error:", type(error).__name__, getattr(error, "code", ""))
+            time.sleep(10)
+
+
+GH = ""
+
+if __name__ == "__main__":
+    main()
