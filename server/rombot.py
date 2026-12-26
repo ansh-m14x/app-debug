@@ -221,13 +221,20 @@ def review(query, posts, replies):
     def tell(words):
         replies.append(("sendMessage", {"chat_id": request["user"], "text": words}))
 
+    def tell_approvers(words):
+        """Only people with posting access learn who decided."""
+        for other in approvers():
+            if other != str(query["from"]["id"]):
+                replies.append(("sendMessage", {"chat_id": other, "text": words}))
+
     if not request or not source:
         done("This request is no longer available.")
     elif request["done"] or any(p.get("request") == key for p in posts):
-        done("Another approver already handled this request.")
+        done(f"Already handled by {request.get('by', 'another approver')}.")
     elif action == "no":
-        request["done"] = True
+        request.update(done=True, by=author)
         save_requests(requests)
+        tell_approvers(f"✖️ {author} rejected the request from {request['name']}.")
         done(f"Rejected the request from {request['name']}.")
         tell("❌ No, your ROM post request was not approved.")
     elif action == "yes":
@@ -238,11 +245,12 @@ def review(query, posts, replies):
              reply_markup=rom_type_buttons(f"req:{{}}:{key}", f"req:no:{key}"))
     elif action in CATEGORIES or action in ROM_TYPES:
         post = to_post(source)
-        post.update(id=max((p["id"] for p in posts), default=0) + 1, author=author, request=key,
+        post.update(id=max((p["id"] for p in posts), default=0) + 1, author="", request=key,
                     **category_fields(action))
         done(f"✅ Posted as number {post['id']} (request from {request['name']}).")
         tell("✅ Yes! Your ROM post was approved and posted in the app.")
-        replies.append(("request_done", {"key": key}))
+        tell_approvers(f"✅ {author} approved the request from {request['name']} (post {post['id']}).")
+        replies.append(("request_done", {"key": key, "by": author, "by_id": query["from"]["id"]}))
         return [post] + posts
     return posts
 
@@ -352,7 +360,8 @@ def handle(msg, posts, replies):
         elif command in ("edit", "delete") and not found:
             say("No post with that number. See /list.")
         elif (command in ("edit", "delete") and str(sender.get("id")) != OWNER
-              and found.get("author") != poster_name(sender.get("id"))):
+              and found.get("author") != poster_name(sender.get("id"))
+              and load_requests().get(found.get("request"), {}).get("by_id") != sender.get("id")):
             say("You can only change your own posts.")
         elif command == "delete":
             say("🗑 Deleted.")
@@ -408,7 +417,10 @@ def process(updates, bot_name):
     file = read_file("posts.json")
     old = json.loads(base64.b64decode(file["content"])) if file else {"bot": "", "posts": []}
     posts, replies = [dict(p) for p in old["posts"]], []
-    for p in posts:  # posts from before names were shown are the owner's
+    for p in posts:
+        if "request" in p:
+            p["author"] = ""
+        # posts from before names were shown are the owner's
         p.setdefault("author", ENV.get("OWNER_NAME", "ansh-m14x"))
     if not old.get("serial"):  # one time: renumber older posts 1, 2, 3...
         posts = [{**p, "id": len(posts) - i} for i, p in enumerate(posts)]
@@ -427,7 +439,7 @@ def process(updates, bot_name):
                 ask_approval(**params)
             elif method == "request_done":
                 requests = load_requests()
-                requests[params["key"]]["done"] = True
+                requests[params["key"]].update(done=True, by=params["by"], by_id=params["by_id"])
                 save_requests(requests)
             else:
                 api(method, **params)
