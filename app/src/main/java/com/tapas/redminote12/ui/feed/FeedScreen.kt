@@ -2,6 +2,8 @@ package com.tapas.redminote12.ui.feed
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,6 +35,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -49,6 +52,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.tapas.redminote12.LocalLinkOpener
@@ -148,7 +152,14 @@ private fun PostList(posts: List<Post>) {
 @Composable
 private fun PostCard(post: Post, latest: Boolean) {
     val openLink = LocalLinkOpener.current
-    ElevatedCard(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
+    val long = post.text.length > 300 || post.text.count { it == '\n' } >= 8 || post.links.size > 3
+    var expanded by rememberSaveable(post.id) { mutableStateOf(false) }
+    ElevatedCard(
+        modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
+            .clickable(enabled = long) { expanded = !expanded }
+            .animateContentSize(),
+        shape = MaterialTheme.shapes.large
+    ) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -182,13 +193,23 @@ private fun PostCard(post: Post, latest: Boolean) {
                 )
             }
             if (post.text.isNotBlank()) {
-                Text(post.text, style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    post.text,
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = if (long && !expanded) 6 else Int.MAX_VALUE,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
-            post.links.forEach { link ->
+            if (!long || expanded) post.links.forEach { link ->
                 FilledTonalButton(onClick = { openLink(link.url) }, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Filled.CloudDownload, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text(link.label)
+                }
+            }
+            if (long) {
+                TextButton(onClick = { expanded = !expanded }) {
+                    Text(if (expanded) "Show less" else "Show more")
                 }
             }
         }
