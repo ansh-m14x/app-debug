@@ -18,7 +18,10 @@ class TelegramRepository {
     private val client = OkHttpClient()
 
     suspend fun fetchFeed(): Feed = withContext(Dispatchers.IO) {
-        val url = "https://raw.githubusercontent.com/${BuildConfig.GITHUB_REPO}/data/posts.json"
+        // A branch URL can be minutes old, but a commit URL is always exact.
+        // If GitHub's hourly API limit is reached, fall back to the branch.
+        val ref = latestCommit() ?: "data"
+        val url = "https://raw.githubusercontent.com/${BuildConfig.GITHUB_REPO}/$ref/posts.json"
         client.newCall(Request.Builder().url(url).build()).execute().use { response ->
             if (response.code == 404) return@withContext Feed("", emptyList()) // nothing posted yet
             check(response.isSuccessful) { "HTTP ${response.code}" }
@@ -38,6 +41,15 @@ class TelegramRepository {
             })
         }
     }
+
+    private fun latestCommit(): String? = runCatching {
+        val url = "https://api.github.com/repos/${BuildConfig.GITHUB_REPO}/git/ref/heads/data"
+        val request = Request.Builder().url(url).header("Cache-Control", "no-cache").build()
+        client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) null
+            else JSONObject(response.body!!.string()).getJSONObject("object").getString("sha")
+        }
+    }.getOrNull()
 
     private fun JSONArray.objects() = (0 until length()).map { getJSONObject(it) }
 }

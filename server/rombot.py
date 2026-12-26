@@ -19,7 +19,7 @@ HELP = """📖 <b>How to use</b>
 🔒 <b>Owner and access users only</b>
 1. Forward a post here, or send /send with your text.
 2. Pick a category.
-3. Refresh the app after about 5 minutes.
+3. Tap Refresh in the app.
 
 /send: new post
 /list: posts and their numbers
