@@ -7,7 +7,7 @@ Put a .env file next to this script:
     FRIEND_ID=optional; a second person who can post
     GITHUB_TOKEN=optional; if missing, the `gh auth login` token is used
 """
-import base64, json, os, pathlib, re, subprocess, sys, time, urllib.error, urllib.request
+import base64, json, os, pathlib, re, secrets, subprocess, sys, time, urllib.error, urllib.request
 
 REPO, BRANCH = "ansh-m14x/app-debug", "data"
 HELP = """📖 <b>How to use</b>
@@ -15,6 +15,7 @@ HELP = """📖 <b>How to use</b>
 👥 <b>Everyone</b>
 /feedback message: send a bug report or ROM idea
 /help: show this guide
+/request your ROM post: ask for it to be added (text, photo or reply)
 
 🔒 <b>Owner and access users only</b>
 1. Forward a post here, or send /send with your text.
@@ -32,12 +33,16 @@ COMMANDS = [
     ("start", "Start the bot"),
     ("help", "How to use"),
     ("feedback", "Send feedback"),
+    ("request", "Request a ROM post"),
     ("send", "New post (owner and access users only)"),
     ("list", "Show posts (owner and access users only)"),
     ("edit", "Edit a post (owner and access users only)"),
     ("delete", "Delete a post (owner and access users only)"),
 ]
 PROMPT = "📝 Send your post now"
+REQUEST_PROMPT = "📮 Send the post you want to request"
+# Kept on this phone only: requester IDs must not go into the public repo.
+REQUESTS = pathlib.Path(__file__).resolve().with_name("requests.json")
 BANNER = f"https://raw.githubusercontent.com/{REPO}/tapas/server/banner.png"
 
 
@@ -129,7 +134,7 @@ def save_photo(photo):
 def to_post(msg):
     # The content is this message, or the one replied to with a bare /send.
     raw = msg.get("text") or msg.get("caption") or ""
-    own = re.sub(r"^/send(@\w+)?\s*", "", raw)
+    own = re.sub(r"^/(send|request)(@\w+)?\s*", "", raw)
     src = msg if own or "photo" in msg else msg.get("reply_to_message", msg)
     full = src.get("text") or src.get("caption") or ""
     utf16 = full.encode("utf-16-le")  # Telegram offsets count UTF-16 units
@@ -165,16 +170,73 @@ WELCOME = """👋 <b>Welcome to Tapas AOSP!</b>
 Example:
 <code>/feedback Camera crashes while recording</code>
 
+📮 To ask for your ROM post to be added, type /request.
+
 📖 /help shows all commands."""
 
 
-def category_buttons():
-    rows = [[{"text": label, "callback_data": key}] for key, label in CATEGORIES.items()]
-    return {"inline_keyboard": rows + [[{"text": "✖️ Cancel", "callback_data": "no"}]]}
+def load_requests():
+    return json.loads(REQUESTS.read_text()) if REQUESTS.exists() else {}
+
+
+def save_requests(requests):
+    REQUESTS.write_text(json.dumps(dict(list(requests.items())[-500:])))
+
+
+def approvers():
+    return [i for i in (OWNER, FRIEND) if i not in ("", "0")]
+
+
+def review(query, posts, replies):
+    """A poster answered Yes/No, or picked a category, for someone's request."""
+    menu = query.get("message", {})
+    author = poster_name(query["from"]["id"])
+    _, action, key = query["data"].split(":")
+    if not author:
+        return posts
+    requests = load_requests()
+    request, source = requests.get(key), menu.get("reply_to_message")
+
+    def done(words, **extra):
+        replies.append(("answerCallbackQuery", {"callback_query_id": query["id"]}))
+        replies.append(("editMessageText", {
+            "chat_id": menu["chat"]["id"], "message_id": menu["message_id"], "text": words, **extra}))
+
+    def tell(words):
+        replies.append(("sendMessage", {"chat_id": request["user"], "text": words}))
+
+    if not request or not source:
+        done("This request is no longer available.")
+    elif request["done"] or any(p.get("request") == key for p in posts):
+        done("Another approver already handled this request.")
+    elif action == "no":
+        request["done"] = True
+        save_requests(requests)
+        done(f"Rejected the request from {request['name']}.")
+        tell("Your post request was not approved.")
+    elif action == "yes":
+        done(f"Request from {request['name']}. Which category?",
+             reply_markup=category_buttons(f"req:{{}}:{key}", f"req:no:{key}"))
+    elif action in CATEGORIES:
+        post = to_post(source)
+        post.update(id=max((p["id"] for p in posts), default=0) + 1, category=action,
+                    author=author, request=key)
+        done(f"✅ Posted as number {post['id']} (request from {request['name']}).")
+        tell("✅ Your post request was approved and is now in the app.")
+        replies.append(("request_done", {"key": key}))
+        return [post] + posts
+    return posts
+
+
+def category_buttons(data="{}", cancel="no"):
+    rows = [[{"text": label, "callback_data": data.format(key)}] for key, label in CATEGORIES.items()]
+    return {"inline_keyboard": rows + [[{"text": "✖️ Cancel", "callback_data": cancel}]]}
 
 
 def choose(query, posts, replies):
     """A poster tapped a button under one of the bot's questions."""
+    if query.get("data", "").startswith("req:"):
+        return review(query, posts, replies)
     menu = query.get("message", {})
     source, category = menu.get("reply_to_message"), query.get("data")
     author = poster_name(query["from"]["id"])
@@ -207,6 +269,19 @@ def choose(query, posts, replies):
     return [post] + posts
 
 
+def answers_prompt_request(msg):
+    return msg.get("reply_to_message", {}).get("text", "").startswith(REQUEST_PROMPT)
+
+
+def ask_approval(to, from_chat, message, key, text):
+    """Shows the requested post to an approver, with Yes/No under it."""
+    copy = api("copyMessage", chat_id=to, from_chat_id=from_chat, message_id=message)
+    api("sendMessage", chat_id=to, text=text, reply_to_message_id=copy["message_id"],
+        reply_markup={"inline_keyboard": [[
+            {"text": "✅ Yes", "callback_data": f"req:yes:{key}"},
+            {"text": "✖️ No", "callback_data": f"req:no:{key}"}]]})
+
+
 def handle(msg, posts, replies):
     """Returns the new post list; messages to send are added to `replies`."""
     chat, sender = msg["chat"]["id"], msg.get("from", {})
@@ -225,6 +300,9 @@ def handle(msg, posts, replies):
                       and asked.get("text", "").startswith(PROMPT))
     if answers_prompt and poster_name(sender.get("id")):
         command = "send"
+    if (not command and asked.get("from", {}).get("is_bot")
+            and asked.get("text", "").startswith(REQUEST_PROMPT)):
+        command = "request"
     if not command and not answers_prompt and poster_name(sender.get("id")):
         # An album arrives as several messages; ask only about the captioned one.
         if not (text or "photo" in msg) or ("media_group_id" in msg and not text):
@@ -238,7 +316,7 @@ def handle(msg, posts, replies):
         say(HELP, parse_mode="HTML")
     elif command == "id":
         say(f"Your ID is {sender.get('id')}")
-    elif poster_name(sender.get("id")) and command not in ("feedback", "start"):
+    elif poster_name(sender.get("id")) and command not in ("feedback", "start", "request"):
         parts = text.split(maxsplit=2)
         number = parts[1] if len(parts) > 1 else ""
         found = next((p for p in posts if str(p["id"]) == number), None)
@@ -272,6 +350,27 @@ def handle(msg, posts, replies):
             return [changed if p is found else p for p in posts]
         else:
             say(HELP, parse_mode="HTML")
+    elif command == "request":
+        own = re.sub(r"^/request(@\w+)?\s*", "", text)
+        source = msg if own or "photo" in msg or answers_prompt_request(msg) else msg.get("reply_to_message")
+        requests = load_requests()
+        if not source:
+            say(REQUEST_PROMPT + " as a reply to this message. Text or photo.",
+                reply_markup={"force_reply": True})
+        elif not approvers():
+            say("Requests aren't ready yet. Please try later.")
+        elif sum(r["user"] == chat and not r["done"] for r in requests.values()) >= 3:
+            say("You already have 3 requests waiting. Please wait for a reply.")
+        else:
+            name = "@" + sender["username"] if "username" in sender else sender.get("first_name", "Someone")
+            key = secrets.token_hex(4)
+            requests[key] = {"user": chat, "name": name, "done": False}
+            save_requests(requests)
+            for approver in approvers():
+                replies.append(("ask_approval", {
+                    "to": approver, "from_chat": chat, "message": source["message_id"], "key": key,
+                    "text": f"📮 Post request from {name} (ID {sender.get('id')}).\nPost this?"}))
+            say("✅ Request sent for approval.")
     elif command == "feedback":
         words = re.sub(r"^/feedback(@\w+)?\s*", "", text)
         if not words:
@@ -310,7 +409,14 @@ def process(updates, bot_name):
         write_file("posts.json", content, file and file["sha"])
     for method, params in replies:
         try:
-            api(method, **params)
+            if method == "ask_approval":
+                ask_approval(**params)
+            elif method == "request_done":
+                requests = load_requests()
+                requests[params["key"]]["done"] = True
+                save_requests(requests)
+            else:
+                api(method, **params)
         except Exception as error:  # a blocked bot must not stop the others
             print("Reply failed:", type(error).__name__)
 
