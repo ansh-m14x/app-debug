@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Redmi Note 12"
+rootProject.name = "Tapas AOSP"
 include(":app")

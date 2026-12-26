@@ -12,7 +12,7 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.tapas.redminote12"
+        applicationId = "com.ansh_m14x.tapasaosp"
         minSdk = 26
         targetSdk = 34
         // "2.1" -> 2001, so a higher version name always installs as an update.

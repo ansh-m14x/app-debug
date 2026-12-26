@@ -1,6 +1,6 @@
-# Redmi Note 12 — ROM Updates
+# Tapas AOSP
 
-Android app (package `com.tapas.redminote12`, branch `tapas`) with a clean,
+Android app (package `com.ansh_m14x.tapasaosp`, branch `tapas`) with a clean,
 single-screen Material 3 feed showing ROM update posts pulled live from the
 Telegram channel [@RedmiNote12Updates](https://t.me/RedmiNote12Updates),
 including any download links found in each post.
