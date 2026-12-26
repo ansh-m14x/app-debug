@@ -15,7 +15,7 @@ HELP = """📖 <b>How to use</b>
 👥 <b>Everyone</b>
 /feedback message: send a bug report or ROM idea
 /help: show this guide
-/request your ROM post: ask for it to be added (text, photo or reply)
+/request your ROM post: ask for it to be added (text or photo)
 
 🔒 <b>Owner and access users only</b>
 1. Forward a post here, or send /send with your text.
@@ -40,7 +40,6 @@ COMMANDS = [
     ("delete", "Delete a post (owner and access users only)"),
 ]
 PROMPT = "📝 Send your post now"
-REQUEST_PROMPT = "📮 Send the post you want to request"
 # Kept on this phone only: requester IDs must not go into the public repo.
 REQUESTS = pathlib.Path(__file__).resolve().with_name("requests.json")
 BANNER = f"https://raw.githubusercontent.com/{REPO}/tapas/server/banner.png"
@@ -269,10 +268,6 @@ def choose(query, posts, replies):
     return [post] + posts
 
 
-def answers_prompt_request(msg):
-    return msg.get("reply_to_message", {}).get("text", "").startswith(REQUEST_PROMPT)
-
-
 def ask_approval(to, from_chat, message, key, text):
     """Shows the requested post to an approver, with Yes/No under it."""
     copy = api("copyMessage", chat_id=to, from_chat_id=from_chat, message_id=message)
@@ -300,9 +295,6 @@ def handle(msg, posts, replies):
                       and asked.get("text", "").startswith(PROMPT))
     if answers_prompt and poster_name(sender.get("id")):
         command = "send"
-    if (not command and asked.get("from", {}).get("is_bot")
-            and asked.get("text", "").startswith(REQUEST_PROMPT)):
-        command = "request"
     if not command and not answers_prompt and poster_name(sender.get("id")):
         # An album arrives as several messages; ask only about the captioned one.
         if not (text or "photo" in msg) or ("media_group_id" in msg and not text):
@@ -352,11 +344,10 @@ def handle(msg, posts, replies):
             say(HELP, parse_mode="HTML")
     elif command == "request":
         own = re.sub(r"^/request(@\w+)?\s*", "", text)
-        source = msg if own or "photo" in msg or answers_prompt_request(msg) else msg.get("reply_to_message")
         requests = load_requests()
-        if not source:
-            say(REQUEST_PROMPT + " as a reply to this message. Text or photo.",
-                reply_markup={"force_reply": True})
+        if not own and "photo" not in msg:
+            say("❌ ROM post request should not be blank.\n\nWrite your post after the command:\n"
+                "/request ROM name, device, download link")
         elif not approvers():
             say("Requests aren't ready yet. Please try later.")
         elif sum(r["user"] == chat and not r["done"] for r in requests.values()) >= 3:
@@ -368,7 +359,7 @@ def handle(msg, posts, replies):
             save_requests(requests)
             for approver in approvers():
                 replies.append(("ask_approval", {
-                    "to": approver, "from_chat": chat, "message": source["message_id"], "key": key,
+                    "to": approver, "from_chat": chat, "message": msg["message_id"], "key": key,
                     "text": f"📮 Post request from {name} (ID {sender.get('id')}).\nPost this?"}))
             say("⏳ Request sent. Please wait for approval; I will tell you the result.")
     elif command == "feedback":

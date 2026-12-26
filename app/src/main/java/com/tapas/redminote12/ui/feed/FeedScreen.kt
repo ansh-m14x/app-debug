@@ -20,7 +20,9 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Inbox
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
@@ -30,6 +32,8 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -73,6 +77,7 @@ fun FeedScreen(viewModel: FeedViewModel, onSettings: () -> Unit) {
         viewModel.messages.collect { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
     }
     var category by rememberSaveable { mutableStateOf("rom") }
+    var query by rememberSaveable { mutableStateOf("") }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     Scaffold(
@@ -102,6 +107,24 @@ fun FeedScreen(viewModel: FeedViewModel, onSettings: () -> Unit) {
                     FilterChip(selected = category == key, onClick = { category = key }, label = { Text(label) })
                 }
         }
+        if (category == "rom") {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                placeholder = { Text("Search ROMs") },
+                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                trailingIcon = {
+                    if (query.isNotEmpty()) {
+                        IconButton(onClick = { query = "" }) {
+                            Icon(Icons.Filled.Close, contentDescription = "Clear search")
+                        }
+                    }
+                },
+                singleLine = true,
+                shape = MaterialTheme.shapes.large,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+            )
+        }
         Box(modifier = Modifier.fillMaxSize()) {
             when (val s = state) {
                 is FeedUiState.Loading -> CircularProgressIndicator(
@@ -112,9 +135,16 @@ fun FeedScreen(viewModel: FeedViewModel, onSettings: () -> Unit) {
                     Message(Icons.Filled.CloudOff, stringResource(R.string.error_generic))
 
                 is FeedUiState.Loaded -> {
-                    val shown = s.posts.filter { it.category == category }
+                    val words = if (category == "rom") query.trim() else ""
+                    val shown = s.posts.filter {
+                        it.category == category && it.text.contains(words, ignoreCase = true)
+                    }
                     if (shown.isEmpty()) {
-                        Message(Icons.Filled.Inbox, stringResource(R.string.empty_feed))
+                        Message(
+                            Icons.Filled.Inbox,
+                            if (words.isEmpty()) stringResource(R.string.empty_feed)
+                            else "No ROM found for \"$words\""
+                        )
                     } else {
                         PostList(shown)
                     }
